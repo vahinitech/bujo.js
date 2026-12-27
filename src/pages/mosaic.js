@@ -34,8 +34,6 @@ const MONTH_LOOKS = Object.freeze([
     { main: '#14594A', pop: '#E8623D', third: GOLD, tint: '#E6F2EE', line: '#AED0C6', tile: 'star' }
 ].map((look) => Object.freeze(look)));
 
-const DAY_LOOKS = [0, 2, 3, 4, 1, 5, 7].map((n) => MONTH_LOOKS[n]);
-
 /** Each journal's cover: its look and the months whose tiles it mixes. */
 const COVERS = Object.freeze({
     'bullet-journal': { look: 1, tiles: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
@@ -127,9 +125,24 @@ const TILES = {
 };
 
 const mosaic = (Journal) => class extends Journal {
+    /** The twelve months' looks; another style brings its own. */
+    get looks() {
+        return MONTH_LOOKS;
+    }
+
+    /** Where the cover's panel starts, in sevenths of the sheet. */
+    get panelRow() {
+        return 2;
+    }
+
+    /** The looks of the seven days, no two alike next to each other. */
+    get dayLooks() {
+        return [0, 2, 3, 4, 1, 5, 7].map((n) => this.looks[n]);
+    }
+
     /** Colours the pages that follow like month `number` (1 to 12). */
     _look(number) {
-        const look = MONTH_LOOKS[(number - 1) % MONTH_LOOKS.length];
+        const look = this.looks[(number - 1) % this.looks.length];
         this.look = look;
         this.lookNumber = number;
         this.colors = {
@@ -220,7 +233,7 @@ const mosaic = (Journal) => class extends Journal {
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
                 if (skip(c, r)) continue;
-                const look = MONTH_LOOKS[months[(c + r * (cols + 2)) % months.length] - 1];
+                const look = this.looks[months[(c + r * (cols + 2)) % months.length] - 1];
                 const [bg, b, d] = [
                     [look.main, look.pop, look.third],
                     [look.pop, look.main, PAPER],
@@ -234,14 +247,24 @@ const mosaic = (Journal) => class extends Journal {
         }
     }
 
+    /** The art at the right end of the band, `w` by `h` from the top. */
+    _headerArt(doc, x, w, h) {
+        this._mosaic(doc, x, 0, 3, 2, w / 3, h / 2, [this.lookNumber]);
+    }
+
+    /** The art across the top of a month's opening page or a divider. */
+    _openingArt(doc, L, h) {
+        this._mosaic(doc, 0, 0, 6, Math.round(h / (L.w / 6)), L.w / 6, L.w / 6, [this.lookNumber]);
+    }
+
     _header(doc, L, kicker, title) {
         const F = this._fonts(L);
         const h = L.margin + 14 * L.s;
         this._fill(doc, this.look.main);
         doc.rect(0, 0, L.w, h, 'F');
-        const tile = h / 2;
-        this._mosaic(doc, L.w - tile * 3, 0, 3, 2, tile, tile, [this.lookNumber]);
-        this.bandRight = L.w - tile * 3 - 5 * L.s;
+        const artW = h * 1.5;
+        this._headerArt(doc, L.w - artW, artW, h);
+        this.bandRight = L.w - artW - 5 * L.s;
         this._caps(doc, L, kicker, L.margin, L.margin - 1 * L.s, this.look.pop);
         this._serif(doc, title, L.margin, L.margin + 8 * L.s, F.title * 1.6, WHITE, this.bandRight - L.margin);
         return h + 7 * L.s;
@@ -268,23 +291,28 @@ const mosaic = (Journal) => class extends Journal {
         return y + 5.6 * L.s;
     }
 
-    /** The mosaic cover, with the title on a paper panel in the middle. */
+    /** The art around the cover's panel. */
+    _coverArt(doc, L, cols, rows, w, h) {
+        const inPanel = (c, r) => c > 0 && c < 4 && r > 1 && r < 5;
+        this._mosaic(doc, 0, 0, cols, rows, w, h, this.cover.tiles, inPanel);
+    }
+
+    /** The cover: its art, with the title on a paper panel in the middle. */
     _cover(doc, L, { kicker, title, subtitle }) {
         const F = this._fonts(L);
         this._look(this.cover.look);
         const [cols, rows] = [5, 7];
         const w = L.w / cols;
         const h = L.h / rows;
-        const inPanel = (c, r) => c > 0 && c < 4 && r > 1 && r < 5;
-        this._mosaic(doc, 0, 0, cols, rows, w, h, this.cover.tiles, inPanel);
+        this._coverArt(doc, L, cols, rows, w, h);
+        const top = h * this.panelRow;
         this._fill(doc, PAPER);
-        doc.rect(w, h * 2, w * 3, h * 3, 'F');
+        doc.rect(w, top, w * 3, h * 3, 'F');
         const o = 3 * L.s;
         this._setStroke(doc, this.look.main, 0.5 * L.s);
-        doc.rect(w + o, h * 2 + o, w * 3 - o * 2, h * 3 - o * 2);
+        doc.rect(w + o, top + o, w * 3 - o * 2, h * 3 - o * 2);
 
         const room = w * 3 - 22 * L.s;
-        const top = h * 2;
         this._caps(doc, L, kicker, L.centerX, top + 14 * L.s, this.look.main, 'center');
         // A title of several words stands on two lines, broken where they are most even.
         const words = title.split(' ');
@@ -334,7 +362,7 @@ const mosaic = (Journal) => class extends Journal {
         const L = this._layout(paperDimensions || this._paper);
         const F = this._fonts(L);
         const tile = L.w / 6;
-        this._mosaic(doc, 0, 0, 6, 4, tile, tile, [this.lookNumber]);
+        this._openingArt(doc, L, tile * 4);
         const y = tile * 4 + 24 * L.s;
         if (opts.kicker) this._caps(doc, L, opts.kicker, L.margin, y, look.main);
         this._serif(doc, opts.title, L.margin, y + 17 * L.s, F.display * 1.5, INK, L.contentW);
@@ -358,7 +386,7 @@ const mosaic = (Journal) => class extends Journal {
         const colW = (L.contentW - gutter) / 2;
         const rowH = Math.max(4, 8.2 * L.s);
         const perCol = Math.max(1, Math.floor((L.bottom - top - rowH) / rowH));
-        const front = [4, 3, 1, 2].map((n) => MONTH_LOOKS[n].main);
+        const front = [4, 3, 1, 2].map((n) => this.looks[n].main);
         for (let r = 0; r < perCol * 2; r++) {
             const x = L.margin + Math.floor(r / perCol) * (colW + gutter);
             const y = top + rowH * (r % perCol);
@@ -368,8 +396,8 @@ const mosaic = (Journal) => class extends Journal {
                 continue;
             }
             const month = r - front.length;
-            const color = month < 0 ? front[r] : MONTH_LOOKS[month].main;
-            this._pill(doc, x, y, colW, rowH * 0.85, month < 0 ? PAPER : MONTH_LOOKS[month].tint, 1 * L.s);
+            const color = month < 0 ? front[r] : this.looks[month].main;
+            this._pill(doc, x, y, colW, rowH * 0.85, month < 0 ? PAPER : this.looks[month].tint, 1 * L.s);
             this._pill(doc, x, y, 11 * L.s, rowH * 0.85, color, 1 * L.s);
             this._label(doc, L, entry.page, x + 5.5 * L.s, y + rowH * 0.56, WHITE, { align: 'center' });
             this._label(doc, L, entry.label, x + 14 * L.s, y + rowH * 0.57, INK, { size: F.body });
@@ -403,8 +431,8 @@ const mosaic = (Journal) => class extends Journal {
     _dayBox(doc, L, name, n, top, boxW, boxH, gap, goals = false) {
         const x = L.margin + (n % 2) * (boxW + gap);
         const y = top + Math.floor(n / 2) * (boxH + gap);
-        this._pill(doc, x, y, boxW, boxH, goals ? PAPER : DAY_LOOKS[n].tint, 1 * L.s);
-        this._pill(doc, x, y, boxW, 7.5 * L.s, goals ? GOLD : DAY_LOOKS[n].main, 1 * L.s);
+        this._pill(doc, x, y, boxW, boxH, goals ? PAPER : this.dayLooks[n].tint, 1 * L.s);
+        this._pill(doc, x, y, boxW, 7.5 * L.s, goals ? GOLD : this.dayLooks[n].main, 1 * L.s);
         this._label(doc, L, name, x + 3.5 * L.s, y + 5.2 * L.s, goals ? INK : WHITE, { size: this._fonts(L).body });
         const step = 5.6 * L.s;
         const rows = Math.max(0, Math.floor((boxH - 9.5 * L.s) / step));
@@ -472,7 +500,7 @@ const mosaic = (Journal) => class extends Journal {
             const perCol = count / cols;
             const rowH = (L.bottom - top) / perCol;
             for (let n = 0; n < count; n++) {
-                const look = MONTH_LOOKS[n % 12];
+                const look = this.looks[n % 12];
                 const x = L.margin + Math.floor(n / perCol) * (colW + gutter);
                 const y = top + (n % perCol) * rowH;
                 const h = rowH - 2.6 * L.s;
@@ -549,7 +577,7 @@ const mosaic = (Journal) => class extends Journal {
             const look = this._look(month);
             const F = this._fonts(L);
             const tile = L.w / 6;
-            this._mosaic(doc, 0, 0, 6, 2, tile, tile, [month]);
+            this._openingArt(doc, L, tile * 2);
             this._fill(doc, look.main);
             doc.rect(0, tile * 2, L.w, 27 * L.s, 'F');
             const number = String(month).padStart(2, '0');

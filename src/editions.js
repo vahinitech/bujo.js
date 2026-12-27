@@ -329,20 +329,24 @@ function stableFileId(text) {
 
 /**
  * Builds one edition and returns the jsPDF document (nothing is saved).
- * options: { footer, colorScheme, owner, art }. `owner` prints a name on
- * the cover. `art` gives the pictures by id (see BulletJournal); the
- * published editions are built with the pictures in art/, and without
- * them every page keeps its writing space and leaves the picture out.
+ * options: { footer, colorScheme, owner, year, art }. `owner` prints a name
+ * on the cover. `year` dates the bullet journal's calendars and is refused
+ * for the other editions, which have none. `art` gives the pictures by id
+ * (see BulletJournal); the published editions are built with the pictures
+ * in art/, and without them every page keeps its writing space and leaves
+ * the picture out.
  */
 function buildEdition(id, paperSize, options = {}) {
     const edition = EDITIONS.find((e) => e.id === id);
     if (!edition) throw new Error(`Unknown edition: ${id}`);
     const paper = PAPER_SIZES[paperSize];
     if (!paper) throw new Error('Unsupported paper size');
+    if (options.year && id !== 'bullet-journal') throw new Error(`${id} has no dated calendars`);
 
     const journal = new BulletJournal(edition.title, options.colorScheme || 'color', {
         footer: options.footer,
         owner: options.owner,
+        year: options.year,
         art: options.art
     });
     let doc;
@@ -358,16 +362,17 @@ function buildEdition(id, paperSize, options = {}) {
 
     if (typeof doc.setCreationDate === 'function') doc.setCreationDate(FIXED_CREATION_DATE);
     if (typeof doc.setFileId === 'function') {
-        // The owner and the pictures join the id only when set, so plain
-        // editions keep their ids.
+        // The owner, the year and the pictures join the id only when set, so
+        // plain editions keep their ids.
         const owner = journal.owner ? `|${journal.owner}` : '';
+        const year = journal.year ? `|${journal.year}` : '';
         const art = Object.keys(journal.art).length ? '|art' : '';
-        doc.setFileId(stableFileId(`${id}|${paperSize}|${journal.footerText || ''}|${journal.colorScheme}${owner}${art}`));
+        doc.setFileId(stableFileId(`${id}|${paperSize}|${journal.footerText || ''}|${journal.colorScheme}${owner}${year}${art}`));
     }
     if (typeof doc.setProperties === 'function') {
         doc.setProperties({
-            title: edition.title,
-            subject: edition.description,
+            title: journal.year ? `${edition.title} ${journal.year}` : edition.title,
+            subject: journal.year ? edition.description.replace('undated', String(journal.year)) : edition.description,
             creator: 'bujo.js',
             keywords: 'printable, journal, planner'
         });

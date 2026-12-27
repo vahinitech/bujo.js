@@ -69,6 +69,12 @@ const doc = journal.generate('A4');
 const pdfBuffer = Buffer.from(doc.output('arraybuffer'));
 ```
 
+For a dated journal, pass a year (1900 to 2199). The month calendars, the index and the year at a glance then carry that year's dates; without it they stay blank to date by hand:
+
+```javascript
+const journal = new BulletJournal('My Bullet Journal', 'color', { year: 2027 });
+```
+
 Supported paper sizes (portrait, millimetres): `A3` (297×420), `A4` (210×297), `A5` (148×210), `A6` (105×148).
 
 ### Composing Individual Sections
@@ -102,7 +108,7 @@ Legacy inch-based dimensions (e.g. `{ width: 8.27, height: 11.69 }`) and inch do
 | `getExpectedPageCount()` | Total pages of a full book (66) |
 | `addCoverPage(doc, paper?)` | Cover on the current page |
 | `addIndexPage(doc, paper?)` | Index with real section page numbers |
-| `addUndatedCalendarPages(doc, paper?)` | Future log intro + 12 undated month calendars |
+| `addUndatedCalendarPages(doc, paper?)` | Future log intro + 12 month calendars, dated when the `year` option is set |
 | `addTopMilestonesPage(doc, paper?)` | Top 30 + top 10 yearly milestones (2 pages) |
 | `addHelicopterOverviewPage(doc, paper?)` | Year at a glance |
 | `addDottedGridPage(doc, spacingMm, paper)` | Full-page dot grid |

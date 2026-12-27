@@ -17,6 +17,8 @@ const PAPER_SIZES = {
 
 const MONTH_SECTION_PAGES = 4; // dot grid, daily, weekly, tracker
 const MONTHS = 12;
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+    'August', 'September', 'October', 'November', 'December'];
 const MAX_FOOTER_CHARS = 120;
 const MAX_OWNER_CHARS = 40;
 
@@ -59,6 +61,26 @@ function cleanArt(value) {
     return art;
 }
 
+/** The `year` option as a whole number from 1900 to 2199; null when not set. */
+function cleanYear(value) {
+    if (value === undefined || value === null || value === '') return null;
+    const year = Number(value);
+    if (!Number.isInteger(year) || year < 1900 || year > 2199) throw new Error('Year must be a whole number from 1900 to 2199');
+    return year;
+}
+
+/**
+ * Where a month's days fall in a grid that starts on Monday: the column of
+ * the 1st (0 = Monday) and the number of days. UTC, so the reader's time
+ * zone cannot move a date.
+ */
+function monthDays(year, month) {
+    return {
+        first: (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7,
+        count: new Date(Date.UTC(year, month, 0)).getUTCDate()
+    };
+}
+
 /**
  * Older releases expressed paper sizes in inches. Any dimension small
  * enough to be an inch measurement is converted to millimetres so
@@ -83,6 +105,9 @@ class BulletJournal {
      * @param {string} [options.owner] Name printed on the cover, up to 40
      *   characters the built-in fonts can draw (see fitsStandardFonts).
      *   Off when not set: the cover keeps its blank line to write on.
+     * @param {number} [options.year] Prints that year's dates on the month
+     *   calendars and the year at a glance, 1900 to 2199. Off when not set:
+     *   the calendars stay blank to date by hand.
      * @param {Object} [options.art] Pictures by id, each
      *   `{ data: Uint8Array, width, height }` of a PNG. Pages that name a
      *   picture draw it when it is here and leave the space out when it is
@@ -97,6 +122,7 @@ class BulletJournal {
         if (this.owner && !fitsStandardFonts(this.owner)) {
             throw new Error('Owner name has characters the built-in fonts cannot draw');
         }
+        this.year = cleanYear(options && options.year);
         this.art = cleanArt(options && options.art);
         this.colors = applyColorScheme(null, colorScheme);
         this._paper = PAPER_SIZES.A4;
@@ -446,7 +472,7 @@ class BulletJournal {
         doc.setFont('times', 'italic');
         doc.setFontSize(F.body);
         doc.setTextColor(this.colors.subtle);
-        doc.text('An undated planner for intentional living', L.centerX, L.h * (top + 0.18), { align: 'center' });
+        doc.text(this.year ? 'A dated planner for intentional living' : 'An undated planner for intentional living', L.centerX, L.h * (top + 0.18), { align: 'center' });
 
         if (this.owner) this._ownerName(doc, L, L.h * (top + 0.235), L.contentW * 0.8);
 
@@ -455,10 +481,16 @@ class BulletJournal {
             this._pictureRow(doc, L, pictures, pictureTop, L.h * (yearY - 0.05), L.contentW * 0.8);
         }
 
-        // Year fill-in.
+        // Year fill-in, or the year itself on the same line.
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(F.small);
         doc.text('year', L.centerX, L.h * yearY, { align: 'center' });
+        if (this.year) {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(F.title);
+            doc.setTextColor(this.colors.ink);
+            doc.text(String(this.year), L.centerX, L.h * (yearY + 0.035) - 1.2 * L.s, { align: 'center' });
+        }
         this._rule(doc, L, L.centerX - 12 * L.s, L.centerX + 12 * L.s, L.h * (yearY + 0.035));
 
         // Signature dots.
@@ -512,12 +544,20 @@ class BulletJournal {
             { label: 'Year at a Glance', page: 18 }
         ];
         for (let m = 1; m <= MONTHS; m++) {
-            entries.push({ label: `Month ${m}`, page: 19 + (m - 1) * MONTH_SECTION_PAGES });
+            entries.push({ label: this._monthTitle(m), page: 19 + (m - 1) * MONTH_SECTION_PAGES });
         }
         return entries;
     }
 
-    /** Future log: an intro page plus one undated calendar page per month. */
+    /** "January 2027" in a dated journal, "Month 1" in an undated one. */
+    _monthTitle(month) {
+        return this.year ? `${MONTH_NAMES[month - 1]} ${this.year}` : `Month ${month}`;
+    }
+
+    /**
+     * Future log: an intro page plus one calendar page per month, dated when
+     * the `year` option is set.
+     */
     addUndatedCalendarPages(doc, paperDimensions) {
         const L = this._layout(paperDimensions || this._paper);
         const F = this._fonts(L);
@@ -529,7 +569,9 @@ class BulletJournal {
         doc.setFontSize(F.body);
         doc.setTextColor(this.colors.subtle);
         doc.text(
-            'Twelve undated months. Date them as you go, and log the events, deadlines and dreams that belong to the months ahead.',
+            this.year
+                ? `Twelve months of ${this.year}. Log the events, deadlines and dreams that belong to the months ahead.`
+                : 'Twelve undated months. Date them as you go, and log the events, deadlines and dreams that belong to the months ahead.',
             L.margin,
             top + 4 * L.s,
             { maxWidth: L.contentW * 0.85 }
@@ -549,16 +591,43 @@ class BulletJournal {
         }
     }
 
+    /**
+     * A small calendar for the year at a glance: the month's name at (x, y),
+     * the weekday letters and up to six weeks below it. Returns how many
+     * 4.2 mm writing rows it covers.
+     */
+    _miniMonth(doc, L, month, x, y, width) {
+        const F = this._fonts(L);
+        const { first, count } = monthDays(this.year, month);
+        const step = 3.4 * L.s;
+        const at = (cell) => x + width * ((cell % 7) + 0.5) / 7;
+        doc.setTextColor(this.colors.ink);
+        doc.text(MONTH_NAMES[month - 1], x, y);
+        doc.setFontSize(F.tiny * 0.85);
+        doc.setTextColor(this.colors.subtle);
+        ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((d, i) => doc.text(d, at(i), y + step * 1.2, { align: 'center' }));
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(this.colors.ink);
+        for (let day = 1; day <= count; day++) {
+            const cell = first + day - 1;
+            doc.text(String(day), at(cell), y + step * (2.2 + Math.floor(cell / 7)), { align: 'center' });
+        }
+        // Six weeks always, so the rules start at one height in every panel.
+        return Math.ceil(step * 7.2 / (4.2 * L.s));
+    }
+
     _monthCalendarPage(doc, L, month) {
         const F = this._fonts(L);
-        const top = this._header(doc, L, `Future Log · ${month} of 12`, `Month ${month}`);
+        const top = this._header(doc, L, `Future Log · ${month} of 12`, this._monthTitle(month));
 
-        // Fill-in name line beside the title block.
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(F.small);
-        doc.setTextColor(this.colors.subtle);
-        doc.text('month of', L.right - 34 * L.s, L.margin + 7.5 * L.s, { align: 'right' });
-        this._rule(doc, L, L.right - 32 * L.s, L.right, L.margin + 8.3 * L.s);
+        // Fill-in name line beside the title block; a dated month has its name.
+        if (!this.year) {
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(F.small);
+            doc.setTextColor(this.colors.subtle);
+            doc.text('month of', L.right - 34 * L.s, L.margin + 7.5 * L.s, { align: 'right' });
+            this._rule(doc, L, L.right - 32 * L.s, L.right, L.margin + 8.3 * L.s);
+        }
 
         // 7×6 calendar grid.
         const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -580,11 +649,21 @@ class BulletJournal {
         for (let c = 0; c <= 7; c++) {
             doc.line(L.margin + c * cellW, gridTop, L.margin + c * cellW, gridTop + gridH);
         }
-        // Date slot dot in each cell corner.
-        doc.setFillColor(this.colors.faint);
-        for (let r = 0; r < 6; r++) {
-            for (let c = 0; c < 7; c++) {
-                doc.circle(L.margin + c * cellW + 1.8 * L.s, gridTop + r * cellH + 1.8 * L.s, 0.35 * L.s, 'F');
+        if (this.year) {
+            // The dates, in each cell's corner.
+            const { first, count } = monthDays(this.year, month);
+            doc.setTextColor(this.colors.ink);
+            for (let day = 1; day <= count; day++) {
+                const cell = first + day - 1;
+                doc.text(String(day), L.margin + (cell % 7) * cellW + 1.4 * L.s, gridTop + Math.floor(cell / 7) * cellH + 3.6 * L.s);
+            }
+        } else {
+            // Date slot dot in each cell corner.
+            doc.setFillColor(this.colors.faint);
+            for (let r = 0; r < 6; r++) {
+                for (let c = 0; c < 7; c++) {
+                    doc.circle(L.margin + c * cellW + 1.8 * L.s, gridTop + r * cellH + 1.8 * L.s, 0.35 * L.s, 'F');
+                }
             }
         }
 
@@ -598,7 +677,7 @@ class BulletJournal {
         for (let r = 1; r <= rows; r++) {
             this._rule(doc, L, L.margin, L.right, notesTop + r * L.rowH);
         }
-        this._footer(doc, L, `Month ${month}`);
+        this._footer(doc, L, this._monthTitle(month));
     }
 
     /** Top 30 milestones (two columns) and top 10 yearly milestones. */
@@ -639,7 +718,7 @@ class BulletJournal {
         this._footer(doc, L, 'Milestones');
     }
 
-    /** Year at a glance — twelve mini month panels. */
+    /** Year at a glance: twelve mini month panels, with small calendars in a dated journal. */
     addHelicopterOverviewPage(doc, paperDimensions) {
         this._newPage(doc);
         const L = this._layout(paperDimensions || this._paper);
@@ -663,10 +742,14 @@ class BulletJournal {
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(F.tiny);
             doc.setTextColor(this.colors.subtle);
-            doc.text(`M${m + 1}`, x + 2 * L.s, y + 3.4 * L.s);
-            this._rule(doc, L, x + 7 * L.s, x + boxW - 2 * L.s, y + 3.4 * L.s);
+            // A dated month: its name and small calendar, then the rules that fit.
+            const used = this.year ? this._miniMonth(doc, L, m + 1, x + 2 * L.s, y + 3.4 * L.s, boxW - 4 * L.s) : 0;
+            if (!this.year) {
+                doc.text(`M${m + 1}`, x + 2 * L.s, y + 3.4 * L.s);
+                this._rule(doc, L, x + 7 * L.s, x + boxW - 2 * L.s, y + 3.4 * L.s);
+            }
             const innerRows = Math.max(0, Math.floor((boxH - 6 * L.s) / (4.2 * L.s)));
-            for (let r = 1; r <= innerRows; r++) {
+            for (let r = used + 1; r <= innerRows; r++) {
                 this._rule(doc, L, x + 2 * L.s, x + boxW - 2 * L.s, y + 3.4 * L.s + r * 4.2 * L.s);
             }
         }

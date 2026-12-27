@@ -56,8 +56,8 @@ describe('owner name', () => {
         });
     });
 
-    test('bullet-journal: the name sits between the tagline and the year line', () => {
-        const { doc, shapes } = recorded('bullet-journal', 'A4', { owner: 'Seetha Rao' });
+    test('bullet-journal in black and white: the name sits between the tagline and the year line', () => {
+        const { doc, shapes } = recorded('bullet-journal', 'A4', { owner: 'Seetha Rao', colorScheme: 'monochrome' });
         expect(doc.getNumberOfPages()).toBe(EDITIONS.find((e) => e.id === 'bullet-journal').pages);
         const name = shapes.find((s) => s.text === 'Seetha Rao');
         const tagline = shapes.find((s) => s.text === 'An undated planner for intentional living');

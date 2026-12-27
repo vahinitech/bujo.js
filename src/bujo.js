@@ -554,6 +554,11 @@ class BulletJournal {
         return this.year ? `${MONTH_NAMES[month - 1]} ${this.year}` : `Month ${month}`;
     }
 
+    /** The month's place in a Monday-first grid; dated journals only. */
+    _monthDays(month) {
+        return monthDays(this.year, month);
+    }
+
     /**
      * Future log: an intro page plus one calendar page per month, dated when
      * the `year` option is set.
@@ -598,7 +603,7 @@ class BulletJournal {
      */
     _miniMonth(doc, L, month, x, y, width) {
         const F = this._fonts(L);
-        const { first, count } = monthDays(this.year, month);
+        const { first, count } = this._monthDays(month);
         const step = 3.4 * L.s;
         const at = (cell) => x + width * ((cell % 7) + 0.5) / 7;
         doc.setTextColor(this.colors.ink);
@@ -651,7 +656,7 @@ class BulletJournal {
         }
         if (this.year) {
             // The dates, in each cell's corner.
-            const { first, count } = monthDays(this.year, month);
+            const { first, count } = this._monthDays(month);
             doc.setTextColor(this.colors.ink);
             for (let day = 1; day <= count; day++) {
                 const cell = first + day - 1;
@@ -1449,6 +1454,7 @@ class BulletJournal {
 
         // Monthly repeating sections.
         for (let i = 0; i < MONTHS; i++) {
+            this.currentMonth = i + 1;
             this.addDottedGridPage(target, 5, paperDimensions);
             this.addDailyPlanningPage(target, paperDimensions);
             this.addWeeklyOverviewPage(target, paperDimensions);

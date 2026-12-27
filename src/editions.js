@@ -9,6 +9,7 @@ import {
     TEACHER_HOW_TO_USE,
     TRICKS
 } from './editionText.js';
+import { vibrant } from './pages/vibrant.js';
 
 /**
  * Ready-made printable editions. Each entry is plain data so it can be
@@ -77,7 +78,7 @@ const COVER_PICTURES = Object.freeze({
     'handwriting-practice-pages': ['feature_handwriting'],
     'student-study-planner': ['feature_week'],
     'habit-tracker': ['tara_pause'],
-    'bullet-journal': ['feature_write'],
+    'bullet-journal': ['mascot_practice'],
     'teacher-planner': ['role_teacher'],
     'advocate-case-diary': ['courtroom_note']
 });
@@ -283,6 +284,11 @@ const COMPOSERS = {
     }
 };
 
+/** The class an edition is drawn by: the bullet journal in colour has its own look. */
+function journalClass(id, colorScheme) {
+    return id === 'bullet-journal' && colorScheme === 'color' ? vibrant(BulletJournal) : BulletJournal;
+}
+
 /**
  * Every picture id an edition draws, found by building it once with a
  * stand-in that records the ids it is asked for. The build script and the
@@ -292,7 +298,7 @@ function usedPictures(id) {
     const edition = EDITIONS.find((e) => e.id === id);
     if (!edition) throw new Error(`Unknown edition: ${id}`);
     const seen = new Set();
-    const journal = new BulletJournal(edition.title, 'color');
+    const journal = new (journalClass(id, 'color'))(edition.title, 'color');
     journal._hasPicture = (picture) => {
         if (picture) seen.add(picture);
         return false;
@@ -343,7 +349,8 @@ function buildEdition(id, paperSize, options = {}) {
     if (!paper) throw new Error('Unsupported paper size');
     if (options.year && id !== 'bullet-journal') throw new Error(`${id} has no dated calendars`);
 
-    const journal = new BulletJournal(edition.title, options.colorScheme || 'color', {
+    const colorScheme = options.colorScheme || 'color';
+    const journal = new (journalClass(id, colorScheme))(edition.title, colorScheme, {
         footer: options.footer,
         owner: options.owner,
         year: options.year,

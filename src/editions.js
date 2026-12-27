@@ -9,6 +9,7 @@ import {
     TEACHER_HOW_TO_USE,
     TRICKS
 } from './editionText.js';
+import { COVERS, mosaic } from './pages/mosaic.js';
 
 /**
  * Ready-made printable editions. Each entry is plain data so it can be
@@ -75,11 +76,7 @@ const EDITIONS = Object.freeze([
 const COVER_PICTURES = Object.freeze({
     'kids-handwriting-journal': ['role_student', 'mascot_practice'],
     'handwriting-practice-pages': ['feature_handwriting'],
-    'student-study-planner': ['feature_week'],
-    'habit-tracker': ['tara_pause'],
-    'bullet-journal': ['feature_write'],
-    'teacher-planner': ['role_teacher'],
-    'advocate-case-diary': ['courtroom_note']
+    'student-study-planner': ['feature_week']
 });
 
 function repeat(times, fn) {
@@ -154,16 +151,14 @@ const COMPOSERS = {
     'habit-tracker': (j, doc, paper) => {
         j.addNameCoverPage(doc, paper, {
             kicker: 'Twelve Months',
-            subtitle: 'Small steps, every day',
-            pictures: COVER_PICTURES['habit-tracker']
+            subtitle: 'Small steps, every day'
         });
-        repeat(12, (n) => j.addFlexibleTrackingPage(doc, paper, { kicker: `Month ${n} of 12`, monthLine: true }));
+        repeat(12, (n) => j.addFlexibleTrackingPage(doc, paper, { kicker: `Month ${n} of 12`, monthLine: true, month: n }));
     },
     'teacher-planner': (j, doc, paper) => {
         j.addNameCoverPage(doc, paper, {
             kicker: 'One School Term',
-            subtitle: 'Plans, registers and notes on every child',
-            pictures: COVER_PICTURES['teacher-planner']
+            subtitle: 'Plans, registers and notes on every child'
         });
         j.addHowToUsePage(doc, paper, { items: TEACHER_HOW_TO_USE });
         j.addHelicopterOverviewPage(doc, paper);
@@ -171,8 +166,7 @@ const COMPOSERS = {
         j.addSectionPage(doc, paper, {
             kicker: 'Week by Week',
             title: 'Lesson Plans',
-            text: 'Plan the week before it starts, and tick each lesson when it is done.',
-            picture: 'classroom_teacher_hint'
+            text: 'Plan the week before it starts, and tick each lesson when it is done.'
         });
         repeat(14, (n) => j.addLessonPlanPage(doc, paper, { week: n }));
         repeat(5, (n) => j.addRegisterPage(doc, paper, {
@@ -185,8 +179,7 @@ const COMPOSERS = {
         j.addSectionPage(doc, paper, {
             kicker: 'Tests and Activities',
             title: 'Marks',
-            text: 'Write each test at the top of a column and its maximum marks below it.',
-            picture: 'assessment_mark_paper'
+            text: 'Write each test at the top of a column and its maximum marks below it.'
         });
         repeat(2, (n) => j.addRegisterPage(doc, paper, {
             kicker: `Marks ${n} of 2`,
@@ -199,8 +192,7 @@ const COMPOSERS = {
         j.addSectionPage(doc, paper, {
             kicker: 'Every Child',
             title: 'Notes on Each Child',
-            text: 'A few lines often: what each child does well, where they need help and the next step.',
-            picture: 'assessment_plan_support'
+            text: 'A few lines often: what each child does well, where they need help and the next step.'
         });
         repeat(10, () => j.addStudentNotesPage(doc, paper));
         repeat(2, () => j.addTablePage(doc, paper, {
@@ -224,8 +216,7 @@ const COMPOSERS = {
     'advocate-case-diary': (j, doc, paper) => {
         j.addNameCoverPage(doc, paper, {
             kicker: 'Hearings, Notes and Next Dates',
-            subtitle: 'Every matter, every date, on paper',
-            pictures: COVER_PICTURES['advocate-case-diary']
+            subtitle: 'Every matter, every date, on paper'
         });
         j.addHowToUsePage(doc, paper, { items: ADVOCATE_HOW_TO_USE });
         repeat(2, (n) => j.addTablePage(doc, paper, {
@@ -244,8 +235,7 @@ const COMPOSERS = {
         j.addSectionPage(doc, paper, {
             kicker: 'Day by Day',
             title: 'Hearings',
-            text: 'Each day\'s matters, the stage reached and the next date.',
-            picture: 'courtroom_find_note'
+            text: 'Each day\'s matters, the stage reached and the next date.'
         });
         repeat(20, () => j.addTablePage(doc, paper, {
             kicker: 'Hearings',
@@ -263,8 +253,7 @@ const COMPOSERS = {
         j.addSectionPage(doc, paper, {
             kicker: 'One Page per Matter',
             title: 'Case Notes',
-            text: 'The facts, the points to argue, the pages to cite and what to do before the next date.',
-            picture: 'courtroom_review_note'
+            text: 'The facts, the points to argue, the pages to cite and what to do before the next date.'
         });
         repeat(30, () => j.addCaseNotePage(doc, paper));
         repeat(3, () => j.addTablePage(doc, paper, {
@@ -284,6 +273,19 @@ const COMPOSERS = {
 };
 
 /**
+ * A journal ready to draw an edition. The journals for adults, those with a
+ * cover in mosaic.js, have a look of their own in colour and never take the
+ * pictures, which are made for children.
+ */
+function editionJournal(edition, colorScheme, options = {}) {
+    const adult = Object.hasOwn(COVERS, edition.id);
+    const Journal = adult && colorScheme === 'color' ? mosaic(BulletJournal) : BulletJournal;
+    const journal = new Journal(edition.title, colorScheme, adult ? { ...options, art: undefined } : options);
+    journal.edition = edition.id;
+    return journal;
+}
+
+/**
  * Every picture id an edition draws, found by building it once with a
  * stand-in that records the ids it is asked for. The build script and the
  * tests use it to check that art/ has what each edition needs.
@@ -292,13 +294,13 @@ function usedPictures(id) {
     const edition = EDITIONS.find((e) => e.id === id);
     if (!edition) throw new Error(`Unknown edition: ${id}`);
     const seen = new Set();
-    const journal = new BulletJournal(edition.title, 'color');
+    const journal = editionJournal(edition, 'color');
     journal._hasPicture = (picture) => {
         if (picture) seen.add(picture);
         return false;
     };
     if (id === 'bullet-journal') {
-        journal.generate('A4', null, { coverPictures: COVER_PICTURES[id] });
+        journal.generate('A4');
     } else {
         const doc = journal.createDocument('A4');
         journal._paper = PAPER_SIZES.A4;
@@ -343,7 +345,8 @@ function buildEdition(id, paperSize, options = {}) {
     if (!paper) throw new Error('Unsupported paper size');
     if (options.year && id !== 'bullet-journal') throw new Error(`${id} has no dated calendars`);
 
-    const journal = new BulletJournal(edition.title, options.colorScheme || 'color', {
+    const colorScheme = options.colorScheme || 'color';
+    const journal = editionJournal(edition, colorScheme, {
         footer: options.footer,
         owner: options.owner,
         year: options.year,
@@ -351,7 +354,7 @@ function buildEdition(id, paperSize, options = {}) {
     });
     let doc;
     if (id === 'bullet-journal') {
-        doc = journal.generate(paperSize, null, { coverPictures: COVER_PICTURES[id] });
+        doc = journal.generate(paperSize);
     } else {
         doc = journal.createDocument(paperSize);
         journal._paper = paper;

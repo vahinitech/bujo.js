@@ -42,7 +42,7 @@ describe('owner name', () => {
                 expect(names).toHaveLength(1);
                 const [name] = names;
                 expect(name.page).toBe(1);
-                const label = shapes.find((s) => s.page === 1 && s.text === 'This journal belongs to');
+                const label = shapes.find((s) => s.page === 1 && s.text && s.text.toLowerCase() === 'this journal belongs to');
                 // The rule is the cover's widest line below the label.
                 const rule = shapes
                     .filter((s) => s.page === 1 && s.kind === 'line' && s.y1 === s.y2 && s.y1 > label.y1)
@@ -56,8 +56,8 @@ describe('owner name', () => {
         });
     });
 
-    test('bullet-journal: the name sits between the tagline and the year line', () => {
-        const { doc, shapes } = recorded('bullet-journal', 'A4', { owner: 'Seetha Rao' });
+    test('bullet-journal in black and white: the name sits between the tagline and the year line', () => {
+        const { doc, shapes } = recorded('bullet-journal', 'A4', { owner: 'Seetha Rao', colorScheme: 'monochrome' });
         expect(doc.getNumberOfPages()).toBe(EDITIONS.find((e) => e.id === 'bullet-journal').pages);
         const name = shapes.find((s) => s.text === 'Seetha Rao');
         const tagline = shapes.find((s) => s.text === 'An undated planner for intentional living');

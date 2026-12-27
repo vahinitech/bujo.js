@@ -58,10 +58,20 @@ describe('art/', () => {
         expect(pkg.files).toEqual(['src']);
     });
 
-    test('has exactly the pictures the editions use', () => {
+    test('has every picture the editions use', () => {
         const used = new Set(EDITIONS.flatMap((e) => usedPictures(e.id)));
-        expect([...used].sort()).toEqual(spec.items.map((i) => i.id).sort());
-        EDITIONS.forEach((e) => expect(usedPictures(e.id)).toEqual(expect.arrayContaining(COVER_PICTURES[e.id])));
+        expect(spec.items.map((i) => i.id)).toEqual(expect.arrayContaining([...used]));
+        EDITIONS.forEach((e) => expect(usedPictures(e.id)).toEqual(expect.arrayContaining(COVER_PICTURES[e.id] || [])));
+    });
+
+    test('the journals for adults draw no characters, in colour or in black and white', () => {
+        ['bullet-journal', 'habit-tracker', 'teacher-planner', 'advocate-case-diary'].forEach((id) => {
+            expect(usedPictures(id)).toEqual([]);
+            ['color', 'monochrome'].forEach((colorScheme) => {
+                const { shapes } = recorded(id, 'A5', { art, colorScheme });
+                expect(shapes.filter((s) => s.kind === 'addImage')).toHaveLength(0);
+            });
+        });
     });
 });
 

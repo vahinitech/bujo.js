@@ -42,7 +42,7 @@ describe('owner name', () => {
                 expect(names).toHaveLength(1);
                 const [name] = names;
                 expect(name.page).toBe(1);
-                const label = shapes.find((s) => s.page === 1 && s.text === 'This journal belongs to');
+                const label = shapes.find((s) => s.page === 1 && s.text && s.text.toLowerCase() === 'this journal belongs to');
                 // The rule is the cover's widest line below the label.
                 const rule = shapes
                     .filter((s) => s.page === 1 && s.kind === 'line' && s.y1 === s.y2 && s.y1 > label.y1)

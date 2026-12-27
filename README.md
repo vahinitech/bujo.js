@@ -201,13 +201,13 @@ The printed words of the editions live in `src/editionText.js`.
 
 ### Pictures
 
-The published editions carry illustrations from [vahinitech/drawings](https://github.com/vahinitech/drawings), the library that holds every Vahini character. Pass them as `art`, a map from picture id to `{ data, width, height }` where `data` is the PNG's bytes:
+The journals for children and students carry illustrations from [vahinitech/drawings](https://github.com/vahinitech/drawings), the library that holds every Vahini character. Pass them as `art`, a map from picture id to `{ data, width, height }` where `data` is the PNG's bytes:
 
 ```javascript
 const doc = buildEdition('teacher-planner', 'A4', { art: { role_teacher: { data, width, height } } });
 ```
 
-A page draws a picture only when its id is in `art`; otherwise it keeps the same writing space and leaves the picture out. `usedPictures(id)` lists the ids an edition asks for, and `COVER_PICTURES` the ones on each cover.
+A page draws a picture only when its id is in `art`; otherwise it keeps the same writing space and leaves the picture out. `usedPictures(id)` lists the ids an edition asks for, and `COVER_PICTURES` the ones on each cover. The journals for adults (bullet journal, habit tracker, teacher's planner, case diary) take no pictures: in colour they are drawn with the geometric tiles in `src/pages/mosaic.js`, a colour and a tile for each month.
 
 The pictures themselves are in `art/`, which is **not** in the npm package and **not** under the MIT licence: see [art/NOTICE.md](art/NOTICE.md). `art/art.json` pins the drawings commit and records where each picture came from; `scripts/export_art.py` (Python 3 with Pillow) writes them from a checkout of drawings at that commit, and `--check` confirms nothing changed.
 
@@ -260,7 +260,7 @@ npm test
 npm run lint
 ```
 
-The page and edition tests run against the real jsPDF: they check that every drawing and picture stays inside the content area from A6 to A3, that the footer is on every page and clear of everything else, the page count of every edition with and without pictures, that `art/` holds exactly the pictures the editions use with their recorded digests, and that two runs of the build script give byte-identical files.
+The page and edition tests run against the real jsPDF: they check that every drawing and picture stays inside the content area from A6 to A3, that the footer is on every page and clear of everything else, the page count of every edition with and without pictures, that `art/` holds the pictures the editions use, with their recorded digests, and that two runs of the build script give byte-identical files.
 
 ## Dependencies
 

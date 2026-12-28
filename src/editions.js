@@ -10,6 +10,7 @@ import {
     TRICKS
 } from './editionText.js';
 import { COVERS, mosaic } from './pages/mosaic.js';
+import { japanese } from './pages/japanese.js';
 
 /**
  * Ready-made printable editions. Each entry is plain data so it can be
@@ -277,9 +278,11 @@ const COMPOSERS = {
  * cover in mosaic.js, have a look of their own in colour and never take the
  * pictures, which are made for children.
  */
-function editionJournal(edition, colorScheme, options = {}) {
+const STYLES = { mosaic, japanese };
+
+function editionJournal(edition, colorScheme, options = {}, style = 'mosaic') {
     const adult = Object.hasOwn(COVERS, edition.id);
-    const Journal = adult && colorScheme === 'color' ? mosaic(BulletJournal) : BulletJournal;
+    const Journal = adult && colorScheme === 'color' ? STYLES[style](BulletJournal) : BulletJournal;
     const journal = new Journal(edition.title, colorScheme, adult ? { ...options, art: undefined } : options);
     journal.edition = edition.id;
     return journal;
@@ -331,7 +334,8 @@ function stableFileId(text) {
 
 /**
  * Builds one edition and returns the jsPDF document (nothing is saved).
- * options: { footer, colorScheme, owner, year, art }. `owner` prints a name
+ * options: { footer, colorScheme, owner, year, art, style }. `style` is
+ * 'mosaic' (the default) or 'japanese', for the journals for adults in colour. `owner` prints a name
  * on the cover. `year` dates the bullet journal's calendars and is refused
  * for the other editions, which have none. `art` gives the pictures by id
  * (see BulletJournal); the published editions are built with the pictures
@@ -345,13 +349,17 @@ function buildEdition(id, paperSize, options = {}) {
     if (!paper) throw new Error('Unsupported paper size');
     if (options.year && id !== 'bullet-journal') throw new Error(`${id} has no dated calendars`);
 
+    const style = options.style || 'mosaic';
+    if (!Object.hasOwn(STYLES, style)) throw new Error(`Unknown style: ${style}`);
+    if (style !== 'mosaic' && !Object.hasOwn(COVERS, id)) throw new Error(`${id} has one style only`);
+
     const colorScheme = options.colorScheme || 'color';
     const journal = editionJournal(edition, colorScheme, {
         footer: options.footer,
         owner: options.owner,
         year: options.year,
         art: options.art
-    });
+    }, style);
     let doc;
     if (id === 'bullet-journal') {
         doc = journal.generate(paperSize);
@@ -370,7 +378,7 @@ function buildEdition(id, paperSize, options = {}) {
         const owner = journal.owner ? `|${journal.owner}` : '';
         const year = journal.year ? `|${journal.year}` : '';
         const art = Object.keys(journal.art).length ? '|art' : '';
-        doc.setFileId(stableFileId(`${id}|${paperSize}|${journal.footerText || ''}|${journal.colorScheme}${owner}${year}${art}`));
+        doc.setFileId(stableFileId(`${id}|${paperSize}|${journal.footerText || ''}|${journal.colorScheme}${owner}${year}${art}${style === 'mosaic' ? '' : `|${style}`}`));
     }
     if (typeof doc.setProperties === 'function') {
         doc.setProperties({

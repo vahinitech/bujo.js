@@ -11,6 +11,7 @@ const INK = '#20302B';
 const MID = '#5F6B66';
 const LINE = '#C3CBC6';
 const DOT = '#AAB4AE';
+const HOLE = '#D3D9D5';
 const RED = '#B4402A';
 const BONE = '#EFE9DC';
 const WHITE = '#FFFFFF';
@@ -27,6 +28,16 @@ const KEY = [['dot', 'Task'], ['cross', 'Done'], ['on', 'Moved to another day'],
 const INK_YEAR = 2027;
 const FRONT_PAGES = 6; // cover, year, index, two of future log, plans
 const LAST_PAGES = 12; // looking back, then dot grids
+/*
+ * Where a punch makes its holes: `edge` is the distance of their centres from
+ * the bound side, `apart` between them, `r` their radius, all in real
+ * millimetres. ISO 838 for A4 and A5, the three-hole standard for US Letter.
+ */
+const HOLES = {
+    iso: { edge: 12, apart: 80, count: 2, r: 3 },
+    letter: { edge: 12.7, apart: 108, count: 3, r: 4 }
+};
+const HOLE_GAP = 1.6; // paper left between a hole and the writing
 const monthPicture = (month) => `month-${String(month).padStart(2, '0')}`;
 const DAY_MS = 86400000;
 
@@ -76,7 +87,12 @@ function inkPictures(id, { month } = {}) {
     return ['cover', 'cover-plain', ...MONTHS.map((_, n) => monthPicture(n + 1))];
 }
 
-const dayMonth = (date) => `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+/** "4 to 10 January", or "28 December to 3 January" across two months. */
+function weekDates(monday) {
+    const sunday = new Date(monday.getTime() + 6 * DAY_MS);
+    const same = monday.getUTCMonth() === sunday.getUTCMonth();
+    return `${monday.getUTCDate()}${same ? '' : ` ${MONTHS[monday.getUTCMonth()]}`} to ${sunday.getUTCDate()} ${MONTHS[sunday.getUTCMonth()]}`;
+}
 
 class InkPages {
     /** options: { width, height } in mm, year, footer, owner, mono, ink: { pictures, fonts } */
@@ -85,6 +101,9 @@ class InkPages {
         this.scale = Math.min(this.width / 210, this.height / 297);
         this.ox = (this.width - 210 * this.scale) / 2;
         this.oy = (this.height - 297 * this.scale) / 2;
+        // A sheet too narrow for a punch (A6) has no marks.
+        this.holes = this.width > 210 ? HOLES.letter : HOLES.iso;
+        if (this.width < 140) this.holes = null;
         this.red = this.mono ? INK : RED;
         const { pictures = {}, fonts = {} } = this.ink || {};
         this.pictures = pictures;
@@ -161,12 +180,34 @@ class InkPages {
         return true;
     }
 
-    page() {
+    /**
+     * Starts a page. An odd page is bound on its left and an even one on its
+     * right, so the wide margin and the hole marks change sides with it.
+     */
+    page({ bound = true } = {}) {
         if (this.started) {
             this.doc.addPage([this.width, this.height], 'portrait');
             this.pageNo += 1;
         }
         this.started = true;
+        const middle = (this.width - 210 * this.scale) / 2;
+        const { holes } = this;
+        const inner = Math.max(middle + 20 * this.scale, holes ? holes.edge + holes.r + HOLE_GAP : 0);
+        const onLeft = this.pageNo % 2 === 1;
+        const start = onLeft ? inner : this.width - inner - 175 * this.scale;
+        this.ox = bound ? start - 20 * this.scale : middle;
+        if (bound && holes) this.holeMarks(onLeft);
+    }
+
+    /** Faint rings to punch through. Drawn first, under everything else. */
+    holeMarks(onLeft) {
+        const { doc, width, height, holes } = this;
+        const x = onLeft ? holes.edge : width - holes.edge;
+        doc.setDrawColor(HOLE);
+        doc.setLineWidth(0.15);
+        for (let n = 0; n < holes.count; n++) {
+            doc.circle(x, height / 2 + (n - (holes.count - 1) / 2) * holes.apart, holes.r, 'S');
+        }
     }
 
     foot(numbered = true) {
@@ -198,7 +239,7 @@ class InkPages {
     /* ---- the pages ---- */
 
     cover() {
-        this.page();
+        this.page({ bound: false });
         const { doc, width, height } = this;
         if (!this.mono) {
             doc.setFillColor(BONE);
@@ -231,6 +272,7 @@ class InkPages {
             }
         });
         this.text(30.5, 241, 'One dot a day. Fill it in when the day is done. Pale dots are weekends.', { color: MID });
+        if (this.holes) this.text(30.5, 247, 'The faint rings at the edge of each page show where to punch holes.', { color: MID });
         if (Object.keys(this.pictures).length) {
             this.text(30.5, 266, 'Pictures: Katsushika Hokusai, One Hundred Views of Mount Fuji. Public domain,', { size: 2.5, color: MID });
             this.text(30.5, 270, 'from The Metropolitan Museum of Art. The red sun and the red of the moon are added.', { size: 2.5, color: MID });
@@ -366,12 +408,13 @@ class InkPages {
         const date = (n) => (monday ? new Date(monday.getTime() + n * DAY_MS).getUTCDate() : null);
         const head = () => {
             if (monday) {
-                this.head(`Week ${weekNumber(monday)}`, `${dayMonth(monday)} to ${dayMonth(new Date(monday.getTime() + 6 * DAY_MS))}`);
+                this.head(`Week ${weekNumber(monday)}`, weekDates(monday));
             } else {
                 this.head('Week of');
                 this.line(58, 29, 195, 29);
             }
         };
+        if (!monday) this.pageNo = 2; // Monday to Thursday is a left-hand page
         this.page();
         head();
         DAYS.slice(0, 4).forEach((name, n) => this.day(20, 195, 47.5 + n * 60, 95 + n * 60, name, date(n)));

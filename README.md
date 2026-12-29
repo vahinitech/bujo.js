@@ -217,7 +217,7 @@ The pictures themselves are in `art/`, which is **not** in the npm package and *
 
 ### Ink journal
 
-The last four editions are drawn by `src/pages/ink.js`. They take `ink`, `{ pictures, fonts }`, in place of `art`: the prints and typefaces in `ink/`, which `scripts/ink.mjs` loads and [ink/NOTICE.md](ink/NOTICE.md) describes. Without them the same pages are drawn in the built-in fonts, with dots where a print would be. `month: 3` builds March alone, with the page numbers it has in the whole book; `inkPictures(id, { month })` lists the prints a build draws.
+The last four editions are drawn by `src/pages/ink.js`. They take `ink`, `{ pictures, fonts }`, in place of `art`: the prints and typefaces in `ink/`, which `scripts/ink.mjs` loads and [ink/NOTICE.md](ink/NOTICE.md) describes. Without them the same pages are drawn in the built-in fonts, with dots where a print would be. `month: 3` builds March alone, with the page numbers it has in the whole book; `inkPictures(id, { month })` lists the prints a build draws. Faint rings show where to punch: two holes 80 mm apart on A4 and A5 (ISO 838), three on US Letter, on the bound side of each page.
 
 ```javascript
 import { loadInk } from './scripts/ink.mjs';

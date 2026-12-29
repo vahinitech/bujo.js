@@ -9,6 +9,8 @@ import { BulletJournal, EDITIONS, INK_EDITIONS, PAPER_SIZES, buildEdition, inkPi
 import { monthStarts, weekNumber, weeksOf } from '../src/pages/ink.js';
 import { EPS, FOOTER, record } from './helpers/drawing.js';
 
+jest.setTimeout(30000); // each case draws the whole book
+
 const DIR = resolve(__dirname, '..', 'ink');
 const spec = JSON.parse(readFileSync(join(DIR, 'ink.json'), 'utf8'));
 const ink = { pictures: {}, fonts: {} };
@@ -35,6 +37,8 @@ function built(id, size, options = {}) {
         BulletJournal.prototype.createDocument = original;
     }
 }
+// The marks for the punch, by their radius: 3 mm on A4 and A5, 4 mm on Letter.
+const isHole = (s) => s.kind === 'circle' && [6, 8].some((d) => Math.abs(s.x2 - s.x1 - d) < 1e-6);
 const words = (shapes) => shapes.filter((s) => s.kind === 'text');
 
 test('ink/ holds exactly the listed files, with their digests, licences and sources', () => {
@@ -84,20 +88,41 @@ test.each(['A4', 'A5', 'Letter'])('%s: the index names the page each part is on,
 test.each(INK_EDITIONS.flatMap((id) => ['A4', 'A5', 'Letter', 'A6'].map((size) => [id, size])))('%s %s: words and rules stay on the paper, with the footer clear of them', (id, size) => {
     const { doc, shapes } = built(id, size, id === JOURNAL ? { owner: 'Seetha Rao' } : {});
     const { width, height } = PAPER_SIZES[size];
-    const edge = width * 0.06;
-    shapes.filter((s) => s.kind !== 'addImage' && !(s.kind === 'rect' && s.page === 1)).forEach((s) => {
-        expect(s.x1).toBeGreaterThan(edge);
-        expect(s.x2).toBeLessThan(width - edge);
-        expect(s.y1).toBeGreaterThan(height * 0.05);
-        expect(s.y2).toBeLessThan(height * 0.98);
-    });
+    const edge = width * 0.05;
+    const outside = (s) => s.x1 <= edge || s.x2 >= width - edge || s.y1 <= height * 0.05 || s.y2 >= height * 0.98;
+    expect(shapes.filter((s) => !isHole(s) && s.kind !== 'addImage' && !(s.kind === 'rect' && s.page === 1) && outside(s))).toEqual([]);
     const first = id === JOURNAL ? 2 : 1; // the cover has none
     const footers = words(shapes).filter((s) => s.text === FOOTER);
     expect(footers.map((s) => s.page)).toEqual(Array.from({ length: doc.getNumberOfPages() - first + 1 }, (_, n) => n + first));
-    footers.forEach((f) => shapes.filter((s) => s.page === f.page && s !== f && !(s.kind === 'text' && s.y1 === f.y1)).forEach((s) => {
-        expect(s.y2).toBeLessThan(f.y1 - f.size * 0.3);
+    footers.forEach((f) => shapes.filter((s) => s.page === f.page && s !== f && !isHole(s) && !(s.kind === 'text' && s.y1 === f.y1) && s.y2 >= f.y1 - f.size * 0.3).forEach((s) => {
+        expect(s).toBe('above the footer');
     }));
     expect(words(shapes).filter((s) => s.text === 'Seetha Rao')).toHaveLength(id === JOURNAL ? 1 : 0);
+});
+
+test.each([['A4', 2, 80, 12], ['A5', 2, 80, 12], ['Letter', 3, 108, 12.7], ['A6', 0]])('%s: the hole marks fit a punch, on the bound side, clear of the writing', (size, count, apart, edge) => {
+    const { doc, shapes } = built(JOURNAL, size);
+    const { width, height } = PAPER_SIZES[size];
+    for (let p = 1; p <= doc.getNumberOfPages(); p++) {
+        const page = shapes.filter((s) => s.page === p);
+        const holes = page.filter(isHole);
+        expect(holes).toHaveLength(p === 1 ? 0 : count);
+        const middle = (a, b) => (a + b) / 2;
+        holes.forEach((h, n) => {
+            const x = middle(h.x1, h.x2);
+            expect(p % 2 ? x : width - x).toBeCloseTo(edge, 5);
+            if (n) expect(middle(h.y1, h.y2) - middle(holes[n - 1].y1, holes[n - 1].y2)).toBeCloseTo(apart, 5);
+            page.filter((s) => !isHole(s) && s.y2 > h.y1 && s.y1 < h.y2 && (p % 2 ? s.x1 - h.x2 : h.x1 - s.x2) <= 1).forEach((s) => expect(s).toBe('clear of the hole'));
+        });
+        if (count && holes.length) expect(middle(holes[0].y1, holes[count - 1].y2)).toBeCloseTo(height / 2, 5);
+    }
+});
+
+test('a week names its dates once, or both months when it crosses them', () => {
+    const { shapes } = built(JOURNAL, 'A4', { month: 1 });
+    const text = words(shapes).map((s) => s.text);
+    expect(text).toContain('28 December to 3 January');
+    expect(text).toContain('4 to 10 January');
 });
 
 test('one month is that month, with the page numbers of the whole book', () => {

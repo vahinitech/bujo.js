@@ -36,7 +36,8 @@ describe('owner name', () => {
     EDITIONS.filter((e) => e.id !== 'bullet-journal' && !INK_EDITIONS.includes(e.id)).forEach((edition) => {
         ['A4', 'A5'].forEach((size) => {
             test(`${edition.id} ${size}: the name sits on the "belongs to" line, on the cover only`, () => {
-                const { doc, shapes } = recorded(edition.id, size, { footer: FOOTER, owner: 'Vahini' });
+                // Of the adult styles the mosaic has this line; tests/drawn.test.js has the drawn covers.
+                const { doc, shapes } = recorded(edition.id, size, { footer: FOOTER, owner: 'Vahini', style: 'mosaic' });
                 expect(doc.getNumberOfPages()).toBe(edition.pages);
                 const names = shapes.filter((s) => s.kind === 'text' && s.text === 'Vahini');
                 expect(names).toHaveLength(1);
@@ -57,8 +58,8 @@ describe('owner name', () => {
     });
 
     test('bullet-journal in black and white: the name sits between the tagline and the year line', () => {
-        const { doc, shapes } = recorded('bullet-journal', 'A4', { owner: 'Seetha Rao', colorScheme: 'monochrome' });
-        expect(doc.getNumberOfPages()).toBe(EDITIONS.find((e) => e.id === 'bullet-journal').pages);
+        const { doc, shapes } = recorded('bullet-journal', 'A4', { owner: 'Seetha Rao', colorScheme: 'monochrome', style: 'mosaic' });
+        expect(doc.getNumberOfPages()).toBe(66);
         const name = shapes.find((s) => s.text === 'Seetha Rao');
         const tagline = shapes.find((s) => s.text === 'An undated planner for intentional living');
         const year = shapes.find((s) => s.text === 'year');

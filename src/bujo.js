@@ -1478,5 +1478,5 @@ class BulletJournal {
 Object.assign(BulletJournal.prototype, kidsPages, recordPages);
 
 export { BulletJournal, PAPER_SIZES, fitsStandardFonts, MAX_OWNER_CHARS };
-export { EDITIONS, buildEdition, EDITION_PAPERS, INK_EDITIONS, COVER_PICTURES, usedPictures } from './editions.js';
+export { EDITIONS, buildEdition, EDITION_PAPERS, INK_EDITIONS, COVER_PICTURES, editionPages, usedPictures } from './editions.js';
 export { inkPictures } from './pages/ink.js';

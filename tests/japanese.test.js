@@ -43,7 +43,7 @@ test('each month has a scene of its own, and words that can be read', () => {
 
 test.each(Object.keys(JAPANESE_COVERS).flatMap((id) => ['A4', 'A5'].map((size) => [id, size])))('%s %s: the same pages, and all words inside the margins', (id, size) => {
     const { doc, shapes } = built(id, size, { owner: 'Seetha Rao' });
-    expect(doc.getNumberOfPages()).toBe(EDITIONS.find((e) => e.id === id).pages);
+    expect(doc.getNumberOfPages()).toBe(id === 'bullet-journal' ? 66 : EDITIONS.find((e) => e.id === id).pages);
     const L = new BulletJournal('x')._layout(PAPER_SIZES[size]);
     shapes.filter((s) => s.kind === 'text').forEach((s) => {
         expect(s.x1).toBeGreaterThanOrEqual(L.margin - EPS);
@@ -52,11 +52,12 @@ test.each(Object.keys(JAPANESE_COVERS).flatMap((id) => ['A4', 'A5'].map((size) =
     expect(shapes.filter((s) => s.text === 'Seetha Rao')).toHaveLength(1);
 });
 
-test('the same journal gives the same bytes, and other bytes than the mosaic', () => {
+test('the same journal gives the same bytes, and other bytes than the other styles', () => {
     const bytes = (options) => Buffer.from(buildEdition('habit-tracker', 'A5', options).output('arraybuffer'));
     expect(bytes({ style: 'japanese' }).equals(bytes({ style: 'japanese' }))).toBe(true);
     expect(bytes({ style: 'japanese' }).equals(bytes({}))).toBe(false);
-    expect(bytes({ style: 'mosaic' }).equals(bytes({}))).toBe(true);
+    expect(bytes({ style: 'mosaic' }).equals(bytes({}))).toBe(false);
+    expect(bytes({ style: 'drawn' }).equals(bytes({ style: 'mosaic' }))).toBe(false);
 });
 
 test('a style that does not exist, or a journal for children, is refused', () => {

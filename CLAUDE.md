@@ -73,6 +73,8 @@ add or update tests in `tests/` alongside the code change.
   the same writing space when `art` lacks it, so npm users get usable
   pages. `tests/art.test.js` checks `art/` holds exactly what the editions
   use (`usedPictures`), with the recorded digests.
+- **`ink/` is separate.** The dated journal's prints are public domain works
+  from a museum, not Vahini artwork: `ink/NOTICE.md` says what may go there.
 - **Weigh file size.** The pictures are most of a published PDF's bytes.
   Keep `maxPx` in `art/art.json` as small as prints well, and give the
   sizes in the PR.

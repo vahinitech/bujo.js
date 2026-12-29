@@ -12,7 +12,8 @@ const PAPER_SIZES = {
     A3: { width: 297, height: 420 },
     A4: { width: 210, height: 297 },
     A5: { width: 148, height: 210 },
-    A6: { width: 105, height: 148 }
+    A6: { width: 105, height: 148 },
+    Letter: { width: 215.9, height: 279.4 }
 };
 
 const MONTH_SECTION_PAGES = 4; // dot grid, daily, weekly, tracker
@@ -1477,4 +1478,5 @@ class BulletJournal {
 Object.assign(BulletJournal.prototype, kidsPages, recordPages);
 
 export { BulletJournal, PAPER_SIZES, fitsStandardFonts, MAX_OWNER_CHARS };
-export { EDITIONS, buildEdition, EDITION_PAPERS, COVER_PICTURES, usedPictures } from './editions.js';
+export { EDITIONS, buildEdition, EDITION_PAPERS, INK_EDITIONS, COVER_PICTURES, usedPictures } from './editions.js';
+export { inkPictures } from './pages/ink.js';

@@ -1,0 +1,152 @@
+{
+  "about": "The museum photographs the prints in this folder are made from, and where each is cropped. See NOTICE.md.",
+  "work": "Katsushika Hokusai, One Hundred Views of Mount Fuji (Fugaku hyakkei)",
+  "page": "https://www.metmuseum.org/art/collection/search/78803",
+  "rights": "Public domain (isPublicDomain in the museum's open access record), checked 2026-12-29",
+  "credit": "The Metropolitan Museum of Art, Purchase, Mary and James G. Wallach Foundation Gift, 2013",
+  "pictures": [
+    {
+      "id": "cover",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_a_14.jpg",
+      "imageSha256": "6bd8ec54a237ff349a36d8f0ba98a0b36a6c388f3cfcde977b061203d7356c23",
+      "box": [
+        471,
+        446,
+        1845,
+        2463
+      ]
+    },
+    {
+      "id": "month-01",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_c_28.jpg",
+      "imageSha256": "826c77df28c88ddac881f2719b9a73bd533ac3f882a64215024f56fe00f3c0a7",
+      "box": [
+        2112,
+        458,
+        3455,
+        2430
+      ]
+    },
+    {
+      "id": "month-02",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_c_12.jpg",
+      "imageSha256": "ab1b5cc8f2488321882729c47dc14625f9c6a2425670d6c3fda828a65c8fc7a3",
+      "box": [
+        483,
+        450,
+        1848,
+        2464
+      ]
+    },
+    {
+      "id": "month-03",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_b_05.jpg",
+      "imageSha256": "6eb4cafff36aa973d57d83b6c8ec3f3806f670507c527c50c20e2fa26b7b0c02",
+      "box": [
+        467,
+        475,
+        1846,
+        2478
+      ]
+    },
+    {
+      "id": "month-04",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_a_26.jpg",
+      "imageSha256": "bbc490ef1c2beb8cd75a827199973219afb3c092e2e483b8d1199f00b21714d3",
+      "box": [
+        487,
+        463,
+        1869,
+        2467
+      ]
+    },
+    {
+      "id": "month-05",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_a_21.jpg",
+      "imageSha256": "62fc8bbe89af3674ee1157ea0e209afc1e3f06a85dc847c2c551a1e292867988",
+      "box": [
+        468,
+        462,
+        1857,
+        2473
+      ]
+    },
+    {
+      "id": "month-06",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_c_19.jpg",
+      "imageSha256": "1ea5bd8d6164a5a33e34d3f58db824aac6e725333785de8ab84b06e2c4bb0fa9",
+      "box": [
+        453,
+        472,
+        1841,
+        2474
+      ]
+    },
+    {
+      "id": "month-07",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_b_10.jpg",
+      "imageSha256": "cf9107cdd550b5019a2842e59a06ddce691b56619063ccde14662ea9f0ced86c",
+      "box": [
+        501,
+        439,
+        1871,
+        2433
+      ]
+    },
+    {
+      "id": "month-08",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_a_19.jpg",
+      "imageSha256": "2095ffdcdc2dafc985c163c8db2a6461ea4787cc60716096dcebc80f57449477",
+      "box": [
+        466,
+        475,
+        1855,
+        2479
+      ]
+    },
+    {
+      "id": "month-09",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_c_22.jpg",
+      "imageSha256": "ba09a48e230c2c371bd94a2ab5c0edb83ef0eefa5d23dd787b03f23f3ce3db06",
+      "box": [
+        471,
+        454,
+        1851,
+        2463
+      ]
+    },
+    {
+      "id": "month-10",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_a_18.jpg",
+      "imageSha256": "ddaa57d33a5752fba9ad25fd01cc6a0c6e4b60ee26bdf4e37776f2345fccf524",
+      "box": [
+        458,
+        466,
+        1839,
+        2471
+      ]
+    },
+    {
+      "id": "month-11",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_c_10.jpg",
+      "imageSha256": "34d56e8df1dd7587b57099b32ee66a0170f3daa9a073637c94ae73bf2bc459b7",
+      "box": [
+        453,
+        469,
+        1819,
+        2456
+      ]
+    },
+    {
+      "id": "month-12",
+      "image": "https://images.metmuseum.org/CRDImages/as/original/2013_732_a_c_c_13.jpg",
+      "imageSha256": "84156abd4f10a5b36ff49453713402778afb75269f63ac0baaa6d6118fecb240",
+      "box": [
+        483,
+        464,
+        1857,
+        2477
+      ]
+    }
+  ]
+}

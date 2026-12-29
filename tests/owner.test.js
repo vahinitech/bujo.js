@@ -2,7 +2,7 @@
 // option `owner`), against the real jsPDF.
 
 import { Buffer } from 'node:buffer';
-import { BulletJournal, PAPER_SIZES, EDITIONS, buildEdition, fitsStandardFonts, MAX_OWNER_CHARS } from '../src/bujo.js';
+import { BulletJournal, PAPER_SIZES, EDITIONS, INK_EDITIONS, buildEdition, fitsStandardFonts, MAX_OWNER_CHARS } from '../src/bujo.js';
 import { FOOTER, record } from './helpers/drawing.js';
 
 const bytes = (doc) => Buffer.from(doc.output('arraybuffer'));
@@ -26,14 +26,14 @@ function recorded(id, size, options) {
 
 describe('owner name', () => {
     test('no owner, or a blank one, gives exactly the bytes of the published edition', () => {
-        EDITIONS.forEach((e) => {
+        EDITIONS.filter((e) => !INK_EDITIONS.includes(e.id)).forEach((e) => {
             const plain = bytes(buildEdition(e.id, 'A5', { footer: FOOTER }));
             expect(bytes(buildEdition(e.id, 'A5', { footer: FOOTER, owner: '' })).equals(plain)).toBe(true);
             expect(bytes(buildEdition(e.id, 'A5', { footer: FOOTER, owner: '   ' })).equals(plain)).toBe(true);
         });
     });
 
-    EDITIONS.filter((e) => e.id !== 'bullet-journal').forEach((edition) => {
+    EDITIONS.filter((e) => e.id !== 'bullet-journal' && !INK_EDITIONS.includes(e.id)).forEach((edition) => {
         ['A4', 'A5'].forEach((size) => {
             test(`${edition.id} ${size}: the name sits on the "belongs to" line, on the cover only`, () => {
                 const { doc, shapes } = recorded(edition.id, size, { footer: FOOTER, owner: 'Vahini' });

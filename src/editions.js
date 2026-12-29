@@ -11,6 +11,7 @@ import {
 } from './editionText.js';
 import { COVERS, mosaic } from './pages/mosaic.js';
 import { japanese } from './pages/japanese.js';
+import { INK_YEAR, drawInk, inkPages } from './pages/ink.js';
 
 /**
  * Ready-made printable editions. Each entry is plain data so it can be
@@ -20,6 +21,7 @@ import { japanese } from './pages/japanese.js';
  * and tests/editions.test.js checks it against real documents.
  */
 const EDITION_PAPERS = Object.freeze(['A4', 'A5']);
+const INK_PAPERS = Object.freeze(['A4', 'A5', 'Letter']);
 
 const EDITIONS = Object.freeze([
     {
@@ -70,8 +72,39 @@ const EDITIONS = Object.freeze([
         description: 'A case diary for lawyers: case index, hearings with next dates, one case note page per matter and client meetings.',
         pages: 64,
         papers: EDITION_PAPERS
+    },
+    {
+        id: 'bullet-journal-2027',
+        title: 'Bullet Journal 2027',
+        description: 'A dated bullet journal for 2027 with a Japanese ink print for each month: future log, month logs, habit trackers and every week on two facing pages.',
+        pages: inkPages(INK_YEAR),
+        papers: INK_PAPERS
+    },
+    {
+        id: 'weekly-planner-page',
+        title: 'Weekly Planner Page',
+        description: 'One undated week on two facing pages, with habits and next week.',
+        pages: 2,
+        papers: INK_PAPERS
+    },
+    {
+        id: 'habit-tracker-page',
+        title: 'Habit Tracker Page',
+        description: 'One undated month of ten habits on a page.',
+        pages: 1,
+        papers: INK_PAPERS
+    },
+    {
+        id: 'dot-grid-page',
+        title: 'Dot Grid Page',
+        description: 'One page of dot grid.',
+        pages: 1,
+        papers: INK_PAPERS
     }
 ].map((edition) => Object.freeze(edition)));
+
+/** The editions drawn by src/pages/ink.js. */
+const INK_EDITIONS = Object.freeze(['bullet-journal-2027', 'weekly-planner-page', 'habit-tracker-page', 'dot-grid-page']);
 
 /** Pictures on each edition's cover, by id in the `art` option. */
 const COVER_PICTURES = Object.freeze({
@@ -296,6 +329,7 @@ function editionJournal(edition, colorScheme, options = {}, style = 'mosaic') {
 function usedPictures(id) {
     const edition = EDITIONS.find((e) => e.id === id);
     if (!edition) throw new Error(`Unknown edition: ${id}`);
+    if (INK_EDITIONS.includes(id)) return []; // prints of their own: inkPictures()
     const seen = new Set();
     const journal = editionJournal(edition, 'color');
     journal._hasPicture = (picture) => {
@@ -332,6 +366,29 @@ function stableFileId(text) {
     return out.toUpperCase();
 }
 
+/** One of the ink editions, on a fresh document. */
+function buildInkEdition(edition, paperSize, options) {
+    const { month } = options;
+    if (month !== undefined && month !== null && (edition.id !== 'bullet-journal-2027' || !Number.isInteger(month) || month < 1 || month > 12)) {
+        throw new Error('Month must be a whole number from 1 to 12, for the dated journal only');
+    }
+    if (options.style) throw new Error(`${edition.id} has one style only`);
+    if (options.year && Number(options.year) !== INK_YEAR) throw new Error(`${edition.id} is made for ${INK_YEAR}`);
+    // The base class checks the owner and the footer the same way for every edition.
+    const journal = new BulletJournal(edition.title, options.colorScheme || 'color', { footer: options.footer, owner: options.owner });
+    const doc = journal.createDocument(paperSize);
+    const { width, height } = PAPER_SIZES[paperSize];
+    const ink = options.ink || {};
+    drawInk(edition.id, doc, {
+        width, height, month, ink, footer: journal.footerText, owner: journal.owner, mono: journal.colorScheme === 'monochrome'
+    });
+    doc.setCreationDate(FIXED_CREATION_DATE);
+    const parts = [edition.id, paperSize, journal.footerText || '', journal.colorScheme, journal.owner || '', month || '', Object.keys(ink.pictures || {}).length ? 'ink' : ''];
+    doc.setFileId(stableFileId(parts.join('|')));
+    doc.setProperties({ title: edition.title, subject: edition.description, creator: 'bujo.js', keywords: 'printable, journal, planner' });
+    return doc;
+}
+
 /**
  * Builds one edition and returns the jsPDF document (nothing is saved).
  * options: { footer, colorScheme, owner, year, art, style }. `style` is
@@ -341,12 +398,17 @@ function stableFileId(text) {
  * (see BulletJournal); the published editions are built with the pictures
  * in art/, and without them every page keeps its writing space and leaves
  * the picture out.
+ *
+ * The ink editions (INK_EDITIONS) take `ink` in place of `art`: the prints
+ * and typefaces in ink/, as `{ pictures, fonts }` (see scripts/ink.mjs).
+ * `month` (1 to 12) builds one month of the dated journal.
  */
 function buildEdition(id, paperSize, options = {}) {
     const edition = EDITIONS.find((e) => e.id === id);
     if (!edition) throw new Error(`Unknown edition: ${id}`);
     const paper = PAPER_SIZES[paperSize];
     if (!paper) throw new Error('Unsupported paper size');
+    if (INK_EDITIONS.includes(id)) return buildInkEdition(edition, paperSize, options);
     if (options.year && id !== 'bullet-journal') throw new Error(`${id} has no dated calendars`);
 
     const style = options.style || 'mosaic';
@@ -391,4 +453,4 @@ function buildEdition(id, paperSize, options = {}) {
     return doc;
 }
 
-export { EDITIONS, EDITION_PAPERS, COVER_PICTURES, buildEdition, usedPictures };
+export { EDITIONS, EDITION_PAPERS, INK_EDITIONS, COVER_PICTURES, buildEdition, usedPictures };

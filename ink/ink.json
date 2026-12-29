@@ -1,0 +1,123 @@
+{
+  "about": "Made by scripts/export_ink.py; see NOTICE.md.",
+  "pictures": [
+    {
+      "id": "cover",
+      "file": "cover.jpg",
+      "width": 1240,
+      "height": 1820,
+      "sha256": "14618c68a42f9f985f55a464549f605b6946fef30ab64f4ba5f5d43872cb9ebc"
+    },
+    {
+      "id": "cover-plain",
+      "file": "cover-plain.jpg",
+      "width": 1240,
+      "height": 1820,
+      "sha256": "3cc99fac4ba5fe462aed96feb32fc89e99fa435f6545957e79832daefa1b22aa"
+    },
+    {
+      "id": "month-01",
+      "file": "month-01.jpg",
+      "width": 1240,
+      "height": 1821,
+      "sha256": "7d3caddd1eb428575a8e1fd39de90379984eb821d39ac9d681fcf8103f30c9cb"
+    },
+    {
+      "id": "month-02",
+      "file": "month-02.jpg",
+      "width": 1240,
+      "height": 1830,
+      "sha256": "00620f83ad5424e1fc5cd317c4c09052139ff3a4e86ad1599b4e46cc57f11e73"
+    },
+    {
+      "id": "month-03",
+      "file": "month-03.jpg",
+      "width": 1240,
+      "height": 1801,
+      "sha256": "92e59efeca74376329e8e25b999f5a5def70ab70354c95c2c90934f986c6386c"
+    },
+    {
+      "id": "month-04",
+      "file": "month-04.jpg",
+      "width": 1240,
+      "height": 1798,
+      "sha256": "dd2d6a3d0ffcdac5e2b80da073a5e20da4edbcb55f432dd3d16b7e5335182dc0"
+    },
+    {
+      "id": "month-05",
+      "file": "month-05.jpg",
+      "width": 1240,
+      "height": 1795,
+      "sha256": "a4e96b5da9290ffd56f44aed417ac8b3a0998ed2f5aa8c0aa2225508b2dae68c"
+    },
+    {
+      "id": "month-06",
+      "file": "month-06.jpg",
+      "width": 1240,
+      "height": 1789,
+      "sha256": "961cb9c1f55c459513bf8e9cbfde58d184b917fea7415c9123aa4d78838befe4"
+    },
+    {
+      "id": "month-07",
+      "file": "month-07.jpg",
+      "width": 1240,
+      "height": 1805,
+      "sha256": "010313cadb9759029274a7cc543c5e70440c45f4dbe2af6c982d4596b1305496"
+    },
+    {
+      "id": "month-08",
+      "file": "month-08.jpg",
+      "width": 1240,
+      "height": 1789,
+      "sha256": "8fae0b8871852b3c1d4ca0cdf484ce71a7a97448072b427956b5b8364254db58"
+    },
+    {
+      "id": "month-09",
+      "file": "month-09.jpg",
+      "width": 1240,
+      "height": 1805,
+      "sha256": "6aa4acf728fb2f2a4fc202c039faf06b6335a18af8eabeb19c24c7708535ce54"
+    },
+    {
+      "id": "month-10",
+      "file": "month-10.jpg",
+      "width": 1240,
+      "height": 1800,
+      "sha256": "7aa09000b4c4ca6679939169d822bdb0044079c54daea056bcbcb34c9dbf5ef4"
+    },
+    {
+      "id": "month-11",
+      "file": "month-11.jpg",
+      "width": 1240,
+      "height": 1804,
+      "sha256": "7fedf189d1365693d2b09a594457309f77441642a8fbbfb6088e3b263de2640e"
+    },
+    {
+      "id": "month-12",
+      "file": "month-12.jpg",
+      "width": 1240,
+      "height": 1817,
+      "sha256": "985a47d01655ba1deea6822f2a35ef3f2306546b518ac0244ccccf7311cfea1e"
+    }
+  ],
+  "fonts": [
+    {
+      "face": "serif",
+      "file": "serif.ttf",
+      "from": "Spectral-400-latin.woff2",
+      "sha256": "e67c31edbc40317a328c7caec0aa1f13b3f9d6a7a8c5d5c1bfa4969618284e2d"
+    },
+    {
+      "face": "medium",
+      "file": "medium.ttf",
+      "from": "Spectral-500-latin.woff2",
+      "sha256": "7362e5353e6b78761a230c1421da27614ad281f2338dccba02b6dd42c809f957"
+    },
+    {
+      "face": "sans",
+      "file": "sans.ttf",
+      "from": "HankenGrotesk-400-latin.woff2",
+      "sha256": "903e6ccf0a6356e3487840801f63949bcedca918f4121a75aa0c0d1e2af40387"
+    }
+  ]
+}

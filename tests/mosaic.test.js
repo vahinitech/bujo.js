@@ -20,7 +20,7 @@ function built(id, size, options) {
         return doc;
     };
     try {
-        return { doc: buildEdition(id, size, { footer: FOOTER, ...options }), shapes };
+        return { doc: buildEdition(id, size, { footer: FOOTER, style: 'mosaic', ...options }), shapes };
     } finally {
         BulletJournal.prototype.createDocument = original;
     }
@@ -47,7 +47,8 @@ describe('the months\' looks', () => {
 });
 
 describe.each(Object.keys(COVERS))('%s', (id) => {
-    const { pages } = EDITIONS.find((e) => e.id === id);
+    // The older bullet journal keeps its 66 pages; the drawn one has its own.
+    const pages = id === 'bullet-journal' ? 66 : EDITIONS.find((e) => e.id === id).pages;
     const years = id === 'bullet-journal' ? [undefined, 2027] : [undefined];
     test.each(['A4', 'A5'].flatMap((size) => years.map((year) => [size, year])))('%s, year %s: its pages, all writing space inside the margins and tiles on the sheet', (size, year) => {
         const { doc, shapes } = built(id, size, { year });

@@ -7,6 +7,8 @@
 // ink/ (see ink/NOTICE.md), outside the npm package: without them the same
 // pages are drawn in the built-in fonts with dots where a print would be.
 
+import { drawAbout } from './about.js';
+
 const INK = '#20302B';
 const MID = '#5F6B66';
 const LINE = '#C3CBC6';
@@ -94,8 +96,23 @@ function weekDates(monday) {
     return `${monday.getUTCDate()}${same ? '' : ` ${MONTHS[monday.getUTCMonth()]}`} to ${sunday.getUTCDate()} ${MONTHS[sunday.getUTCMonth()]}`;
 }
 
+/** Adds the typefaces in ink/ to a document. Returns the font to set for each face. */
+function addFaces(doc, fonts = {}) {
+    const faces = { serif: ['times', 'normal'], medium: ['times', 'normal'], sans: ['helvetica', 'normal'] };
+    Object.keys(faces).forEach((face) => {
+        if (!fonts[face]) return;
+        doc.addFileToVFS(`ink-${face}.ttf`, fonts[face]);
+        doc.addFont(`ink-${face}.ttf`, `ink-${face}`, 'normal');
+        faces[face] = [`ink-${face}`, 'normal'];
+    });
+    return faces;
+}
+
 class InkPages {
-    /** options: { width, height } in mm, year, footer, owner, mono, ink: { pictures, fonts } */
+    /**
+     * options: { width, height } in mm, year, footer, owner, mono, about,
+     * ink: { pictures, fonts }. `loose` is for a single page, not a book.
+     */
     constructor(doc, options) {
         Object.assign(this, { doc, year: INK_YEAR, pageNo: 1, started: false }, options);
         this.scale = Math.min(this.width / 210, this.height / 297);
@@ -107,13 +124,7 @@ class InkPages {
         this.red = this.mono ? INK : RED;
         const { pictures = {}, fonts = {} } = this.ink || {};
         this.pictures = pictures;
-        this.faces = { serif: ['times', 'normal'], medium: ['times', 'normal'], sans: ['helvetica', 'normal'] };
-        Object.keys(this.faces).forEach((face) => {
-            if (!fonts[face]) return;
-            doc.addFileToVFS(`ink-${face}.ttf`, fonts[face]);
-            doc.addFont(`ink-${face}.ttf`, `ink-${face}`, 'normal');
-            this.faces[face] = [`ink-${face}`, 'normal'];
-        });
+        this.faces = addFaces(doc, fonts);
     }
 
     /* ---- drawing, in millimetres of the 210 by 297 sheet ---- */
@@ -301,10 +312,14 @@ class InkPages {
         }
     }
 
+    monthName(month) {
+        return MONTHS[month - 1];
+    }
+
     indexPage(starts) {
         this.page();
         this.head('Index');
-        const rows = [['The year', 2], ['Future log', 4], ['Plans for the year', 6], ...MONTHS.map((m, n) => [m, starts[n]]), ['Looking back', starts[12]], ['Notes', starts[12] + 1]];
+        const rows = [['The year', 2], ['Future log', 4], ['Plans for the year', 6], ...MONTHS.map((_, n) => [this.monthName(n + 1), starts[n]]), ['Looking back', starts[12]], ['Notes', starts[12] + 1]];
         rows.forEach(([name, page], n) => {
             const y = 50 + n * 10;
             this.text(20, y - 1.3, name, { size: 3.9 });
@@ -341,7 +356,7 @@ class InkPages {
 
     plans() {
         this.page();
-        this.head('Plans for the year', String(this.year));
+        this.head('Plans for the year', this.year ? String(this.year) : null);
         ['What I want to finish', 'What I want to start', 'What I want to learn', 'Dates to keep free'].forEach((name, n) => {
             const y = 48.7 + n * 59;
             this.heading(20, y, name);
@@ -411,14 +426,14 @@ class InkPages {
                 this.head(`Week ${weekNumber(monday)}`, weekDates(monday));
             } else {
                 this.head('Week of');
-                this.line(58, 29, 195, 29);
+                this.line(58, 29, this.weekLine || 195, 29);
             }
         };
-        if (!monday) this.pageNo = 2; // Monday to Thursday is a left-hand page
+        if (this.loose) this.pageNo = 2; // Monday to Thursday is a left-hand page
         this.page();
         head();
         DAYS.slice(0, 4).forEach((name, n) => this.day(20, 195, 47.5 + n * 60, 95 + n * 60, name, date(n)));
-        this.foot(!!monday);
+        this.foot(!this.loose);
 
         this.page();
         head();
@@ -437,7 +452,7 @@ class InkPages {
         this.heading(20, 257.5, 'One thing that went well');
         this.line(20, 267.5, 195, 267.5);
         this.line(20, 275, 195, 275);
-        this.foot(!!monday);
+        this.foot(!this.loose);
     }
 
     habits(month) {
@@ -463,7 +478,7 @@ class InkPages {
         for (let y = 155; y <= 192; y += 7.5) this.line(150, y, 195, y);
         this.text(150, 215, 'Keep, drop, start', { face: 'medium', size: 5.4, room: 45 });
         this.dots(150, 225, 195, 260);
-        this.foot(!!month);
+        this.foot(!this.loose);
     }
 
     dotGrid(numbered = true) {
@@ -475,7 +490,7 @@ class InkPages {
 
     lookingBack() {
         this.page();
-        this.head('Looking back', String(this.year));
+        this.head('Looking back', this.year ? String(this.year) : null);
         ['What went well', 'What I finished', 'What I learned', 'What I will do differently'].forEach((name, n) => {
             const y = 48.7 + n * 59;
             this.heading(20, y, name);
@@ -510,13 +525,15 @@ class InkPages {
         this.plans();
         weeks.forEach((list, n) => this.monthPages(n + 1, list));
         this.lookingBack();
-        for (let n = 1; n < LAST_PAGES; n++) this.dotGrid();
+        // About the makers in place of the last dot grid, so the pages stay even.
+        for (let n = this.about ? 2 : 1; n < LAST_PAGES; n++) this.dotGrid();
+        if (this.about) drawAbout(this, this.about);
     }
 }
 
 /** Draws one of the ink editions on `doc`. */
 function drawInk(id, doc, options) {
-    const pages = new InkPages(doc, options);
+    const pages = new InkPages(doc, { ...options, loose: id !== 'bullet-journal-2027' });
     if (id === 'bullet-journal-2027') pages.journal(options.month);
     if (id === 'weekly-planner-page') pages.week(null);
     if (id === 'habit-tracker-page') pages.habits(null);
@@ -524,4 +541,4 @@ function drawInk(id, doc, options) {
     return doc;
 }
 
-export { INK_YEAR, InkPages, drawInk, inkPages, inkPictures, monthStarts, weekNumber, weeksOf };
+export { INK_YEAR, InkPages, MONTHS, addFaces, drawInk, inkPages, inkPictures, monthStarts, weekNumber, weeksOf };

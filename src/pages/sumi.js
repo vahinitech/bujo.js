@@ -4,12 +4,12 @@
 //
 // A seed picks the variation: the same seed always gives the same drawing,
 // and nothing here reads the clock or Math.random. Coordinates are written
-// in hundredths of a point, so a browser and Node give the same bytes.
+// in tenths of a point, finer than a printer, so a browser and Node give the same bytes.
 
 const TAU = Math.PI * 2;
 const PT = 72 / 25.4;
 
-/** The colours of each scene, on white paper. `mono` uses the ink alone. */
+/** The colours of each scene, on white paper. See coloursOf for ink alone. */
 const COLOURS = Object.freeze({
     ink: '#20302B',
     paper: '#FFFFFF',
@@ -33,7 +33,6 @@ const PALETTES = Object.freeze({
     kaki: { ink: '#43291F', indigo: '#B0704A', moss: '#7B6B3C', gold: '#DFA850', red: '#C2482C' }, // persimmon
     ume: { ink: '#3C2433', indigo: '#96596F', moss: '#706A5C', gold: '#DBAF6B', red: '#B0344A' } // plum
 });
-const WASHI = '#F7F1E4'; // warm paper, for the covers
 
 /* ---- chance, from a seed ---- */
 
@@ -63,6 +62,10 @@ class Chance {
 
     whole(a, b) {
         return a + Math.floor(this.next() * (b - a + 1));
+    }
+
+    pick(list) {
+        return list[this.whole(0, list.length - 1)];
     }
 
     maybe(odds) {
@@ -120,7 +123,7 @@ class Ink {
     }
 
     at([x, y]) {
-        return `${(this.ox + x * PT).toFixed(2)} ${(this.oy - y * PT).toFixed(2)}`;
+        return `${(this.ox + x * PT).toFixed(1)} ${(this.oy - y * PT).toFixed(1)}`;
     }
 
     colour(hex, op) {
@@ -688,78 +691,4 @@ const SPRIGS = Object.freeze({
     }
 });
 
-const coloursOf = (set, paper = COLOURS.paper) => ({ ...COLOURS, ...PALETTES[set], paper });
-
-/* ---- a design for a whole journal ---- */
-
-const LAYOUTS = Object.freeze(['field', 'window', 'scroll', 'screen']);
-
-/** What a seed chooses: the scene, the colours and the layout of the cover. */
-function designOf(seed) {
-    const c = new Chance(`design|${seed}`);
-    const pick = (list) => list[c.whole(0, list.length - 1)];
-    const scene = pick(Object.keys(SCENES));
-    return { seed: String(seed), scene, palette: pick(Object.keys(PALETTES)), layout: scene === 'enso' ? 'plain' : pick(LAYOUTS) };
-}
-
-/**
- * The art of a cover on a 210 by 297 sheet. Returns where the words go:
- * { x, y, room } for the title and `name` for the line below it.
- */
-function drawCoverArt(doc, design, { x = 0, y = 0, k = 1, width = 210 * k, height = 297 * k } = {}) {
-    const { seed, scene, palette, layout } = design;
-    const at = (bx, by, w, h) => ({ x: x + bx * k, y: y + by * k, w: w * k, h: h * k });
-    const options = { paper: WASHI, palette };
-    const ink = coloursOf(palette).ink;
-    const b = new Ink(doc, 0, 0);
-    b.out('q');
-    b.fill(WASHI, b.box(0, 0, width, height));
-    b.out('Q');
-    if (layout === 'field') {
-        const top = y + 66 * k;
-        drawScene(doc, scene, seed, { x: 0, y: top, w: width, h: height - top }, options);
-        return { x: 20, y: 36, room: 170, name: 48 };
-    }
-    if (layout === 'window') {
-        const box = at(27, 74, 156, 156);
-        const round = (pen) => pen.oval(box.w / 2, box.h / 2, box.w / 2);
-        drawScene(doc, scene, seed, box, { ...options, clip: round });
-        const ring = new Ink(doc, box.x, box.y);
-        ring.out('q');
-        ring.stroke(ink, 0.5 * k, ring.oval(box.w / 2, box.h / 2, box.w / 2 + 2.6 * k));
-        ring.out('Q');
-        return { x: 105, y: 42, room: 170, name: 254, align: 'center' };
-    }
-    if (layout === 'scroll') {
-        const box = at(98, 24, 92, 249);
-        drawScene(doc, scene, seed, box, options);
-        return { x: 20, y: 38, room: 70, name: 268, stack: true };
-    }
-    if (layout === 'screen') {
-        // Four panels of a folding screen, one picture running across them.
-        const box = at(20, 70, 170, 200);
-        const panels = (pen) => [0, 1, 2, 3].map((n) => pen.box(n * 43.5 * k, (n % 2 ? 7 : 0) * k, 39.5 * k, 193 * k)).join('\n');
-        drawScene(doc, scene, seed, box, { ...options, clip: panels });
-        return { x: 20, y: 38, room: 170, name: 50 };
-    }
-    drawScene(doc, scene, seed, at(12, 52, 186, 236), options);
-    return { x: 20, y: 38, room: 170, name: 50 };
-}
-
-/**
- * Draws one scene in a box, in millimetres. `seed` is any text or number.
- * options: { mono, paper } for ink alone, and the colour of the page.
- */
-function drawScene(doc, name, seed, { x, y, w, h }, { mono = false, paper = COLOURS.paper, sprig = false, palette: set = 'sumi', clip } = {}) {
-    const list = sprig ? SPRIGS : SCENES;
-    if (!Object.hasOwn(list, name)) throw new Error(`Unknown scene: ${name}`);
-    const palette = coloursOf(set, paper);
-    if (mono) {
-        const grey = (k) => mix(COLOURS.paper, COLOURS.ink, k);
-        Object.assign(palette, { red: grey(0.8), indigo: grey(0.85), moss: grey(0.75), gold: grey(0.3), pink: grey(0.1), rose: grey(0.6) });
-    }
-    const b = new Ink(doc, x, y);
-    b.within(clip ? clip(b) : b.box(0, 0, w, h), () => list[name](b, new Chance(`${name}|${seed}`), w, h, palette));
-}
-
-export { PALETTES, SCENES, SPRIGS, Chance, coloursOf, designOf, drawCoverArt, drawScene };
+export { COLOURS, Ink, PALETTES, SCENES as INK_SCENES, SPRIGS as INK_SPRIGS, Chance, birds, clamp, lerp, mix, move, range, sun };

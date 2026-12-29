@@ -188,8 +188,8 @@ const pdf = Buffer.from(doc.output('arraybuffer'));
 | `kids-handwriting-journal` | My Handwriting Journal | 39 | Name cover, how to use, all about me, phone number to learn, my way home, practice tracker, 16 practice pages each followed by an activity (4 experiments, 3 idea pages, 2 trick pages, 4 drawing pages, colour mixing), 2 reading logs, a finishing page |
 | `handwriting-practice-pages` | Handwriting Practice Pages | 11 | Name cover, 10 practice pages |
 | `student-study-planner` | Student Study Planner | 17 | Name cover, 12 weekly planners, 2 habit trackers, 2 reading logs |
-| `habit-tracker` | Habit Tracker | 13 | Cover, 12 undated monthly habit trackers |
-| `bullet-journal` | Bullet Journal | 66 | The full book from `generate()` |
+| `habit-tracker` | Habit Tracker | 13 | Drawn cover, 12 undated monthly habit trackers |
+| `bullet-journal` | Bullet Journal | 180 | Undated, on the pages of the ink journal: cover, the year in dots, index and key, future log, plans, and for each month a drawing, a month log, a habit tracker, five weeks on two facing pages and dot grids; then looking back and more dot grids. `style: 'mosaic'` gives the 66-page book from `generate()` |
 | `teacher-planner` | Teacher's Planner | 41 | Name cover, how to use, year at a glance, timetable, 14 lesson plans, 5 monthly attendance registers, 2 marks registers, 10 pages of notes on each child, 2 parent meeting logs, an end-of-term page, with section dividers |
 | `advocate-case-diary` | Advocate's Case Diary | 64 | Name cover, how to use, 2 case index pages, year at a glance, 20 hearing diary pages, 30 case note pages, 3 client meeting logs, 4 dot grid pages, with section dividers |
 | `bullet-journal-2027` | Bullet Journal 2027 | 172 | Dated, in black ink: cover, the year in dots, index and key, future log, plans, and for each month a Japanese print, a month log, a habit tracker, every week on two facing pages and a dot grid; then looking back and 11 dot grids |
@@ -197,7 +197,7 @@ const pdf = Buffer.from(doc.output('arraybuffer'));
 | `habit-tracker-page` | Habit Tracker Page | 1 | One undated month |
 | `dot-grid-page` | Dot Grid Page | 1 | A 5 mm dot grid on A4 |
 
-Each entry has `id`, `title`, `description` (one sentence), `pages` (the exact count on every paper) and `papers` (`['A4', 'A5']`, and `'Letter'` for the last four). The page counts are checked by the tests.
+Each entry has `id`, `title`, `description` (one sentence), `pages` (the exact count on every paper) and `papers` (`['A4', 'A5']`, and `'Letter'` for the bullet journals and the single pages). The page counts are checked by the tests.
 
 Editions are reproducible: they get a fixed creation date, a file id derived from the edition, paper, footer, colour scheme, owner name and whether pictures are drawn, and fixed document properties, so the same input always gives the same bytes.
 
@@ -211,9 +211,32 @@ The journals for children and students carry illustrations from [vahinitech/draw
 const doc = buildEdition('teacher-planner', 'A4', { art: { role_teacher: { data, width, height } } });
 ```
 
-A page draws a picture only when its id is in `art`; otherwise it keeps the same writing space and leaves the picture out. `usedPictures(id)` lists the ids an edition asks for, and `COVER_PICTURES` the ones on each cover. The journals for adults (bullet journal, habit tracker, teacher's planner, case diary) take no pictures: in colour they are drawn with the geometric tiles in `src/pages/mosaic.js`, a colour and a tile for each month. `style: 'japanese'` draws the same pages with a scene of the season for each month and traditional textile patterns (`src/pages/japanese.js`).
+A page draws a picture only when its id is in `art`; otherwise it keeps the same writing space and leaves the picture out. `usedPictures(id)` lists the ids an edition asks for, and `COVER_PICTURES` the ones on each cover. The journals for adults (bullet journal, habit tracker, teacher's planner, case diary) take no pictures: in colour they have drawn art, described below. `style: 'mosaic'` draws them with the geometric tiles in `src/pages/mosaic.js`, a colour and a tile for each month. `style: 'japanese'` draws the same pages with a scene of the season for each month and traditional textile patterns (`src/pages/japanese.js`).
 
 The pictures themselves are in `art/`, which is **not** in the npm package and **not** under the MIT licence: see [art/NOTICE.md](art/NOTICE.md). `art/art.json` pins the drawings commit and records where each picture came from; `scripts/export_art.py` (Python 3 with Pillow) writes them from a checkout of drawings at that commit, and `--check` confirms nothing changed.
+
+### Drawn art
+
+The journals for adults carry art that the library draws itself: Japanese scenes (`src/pages/sumi.js`) and Indian ones (`src/pages/bharat.js`). A seed picks the scene, the colours and the layout of the cover, so every name gets its own journal and the same name always gets the same one. Nothing comes from `Math.random` or the clock.
+
+```javascript
+buildEdition('habit-tracker', 'A4', { ink: loadInk(), owner: 'Asha' }); // the name is the seed
+buildEdition('habit-tracker', 'A4', { ink: loadInk(), seed: 'asha-2' }); // another design
+buildEdition('habit-tracker', 'A4', { ink: loadInk(), design: { from: 'japanese', scene: 'waves', palette: 'ai' } });
+```
+
+| Option | Values |
+|--------|--------|
+| `seed` | Text or a number, up to 80 characters. Without one the name is used, then the edition's own seed |
+| `design.from` | `mix` (the default), `japanese` or `indian` |
+| `design.scene` | Japanese: `mountains`, `snow`, `moon`, `bamboo`, `cherry`, `plum`, `waves`, `hemp`, `enso`. Indian: `lotus`, `peacock`, `mango`, `kolam`, `temple` |
+| `design.palette` | `sumi`, `ai`, `matsuba`, `fuji`, `kaki`, `ume` |
+
+The temple is left out of `mix`: it is drawn only with `from: 'indian'`. `year` dates the bullet journal and `month` builds one month of it. In black and white the bullet journal is drawn in greys and the planners go without art.
+
+### About page
+
+`about` adds a last page about whoever publishes the journals: `{ title, intro, sections: [{ heading, text, links, more, qr }] }`, with one to four sections and https links only (`src/pages/about.js`). The bullet journals have it in place of a dot grid, so their page count stays the same; the other journals gain a page, and single pages go without. `editionPages(id, { about })` gives the count.
 
 ### Ink journal
 
@@ -230,7 +253,7 @@ const march = buildEdition('bullet-journal-2027', 'Letter', { ink: loadInk(), mo
 ```bash
 npm run build:printables -- --footer "Free handwriting check: vahinitech.com"
 # or
-node scripts/build-printables.mjs [--footer "text"] [--out dir]
+node scripts/build-printables.mjs [--footer "text"] [--about file.json] [--out dir]
 ```
 
 It writes every edition on each of its papers to `dist/printables/<id>-<paper>.pdf` (for example `kids-handwriting-journal-a5.pdf`) and one `manifest.json`:
@@ -256,7 +279,7 @@ It writes every edition on each of its papers to `dist/printables/<id>-<paper>.p
 }
 ```
 
-`footer` is `null` when `--footer` is not given. `--out` writes somewhere other than `dist/printables`. The script draws the pictures in `art/` and `ink/`, and stops if an edition names a picture that `art/` does not have, if a picture does not match its recorded digest, or if a built file does not have the page count its edition declares. It needs no network.
+`footer` is `null` when `--footer` is not given. `--about` names a JSON file with the words of the about page. `--out` writes somewhere other than `dist/printables`. The script draws the pictures in `art/` and `ink/`, and stops if an edition names a picture that `art/` does not have, if a picture does not match its recorded digest, or if a built file does not have the page count its edition declares. It needs no network.
 
 ## Demo
 

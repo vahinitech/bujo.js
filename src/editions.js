@@ -11,7 +11,10 @@ import {
 } from './editionText.js';
 import { COVERS, mosaic } from './pages/mosaic.js';
 import { japanese } from './pages/japanese.js';
-import { INK_YEAR, drawInk, inkPages } from './pages/ink.js';
+import { INK_YEAR, InkPages, drawInk, inkPages } from './pages/ink.js';
+import { DRAWN_PAGES, DrawnPages, drawn, seedOf } from './pages/drawn.js';
+import { designKey } from './pages/scenes.js';
+import { cleanAbout, drawAbout } from './pages/about.js';
 
 /**
  * Ready-made printable editions. Each entry is plain data so it can be
@@ -55,9 +58,9 @@ const EDITIONS = Object.freeze([
     {
         id: 'bullet-journal',
         title: 'Bullet Journal',
-        description: 'The full undated bullet journal: future log, milestones, and daily, weekly and monthly pages.',
-        pages: 66,
-        papers: EDITION_PAPERS
+        description: 'An undated bullet journal with ink art for each month: future log, month logs, habit trackers and weeks on two facing pages.',
+        pages: DRAWN_PAGES,
+        papers: INK_PAPERS
     },
     {
         id: 'teacher-planner',
@@ -311,13 +314,15 @@ const COMPOSERS = {
  * cover in mosaic.js, have a look of their own in colour and never take the
  * pictures, which are made for children.
  */
-const STYLES = { mosaic, japanese };
+const STYLES = { drawn, mosaic, japanese };
+const styleOf = (id, style) => style || (Object.hasOwn(COVERS, id) ? 'drawn' : 'mosaic');
 
 function editionJournal(edition, colorScheme, options = {}, style = 'mosaic') {
     const adult = Object.hasOwn(COVERS, edition.id);
     const Journal = adult && colorScheme === 'color' ? STYLES[style](BulletJournal) : BulletJournal;
     const journal = new Journal(edition.title, colorScheme, adult ? { ...options, art: undefined } : options);
     journal.edition = edition.id;
+    if (typeof journal.design === 'function') journal.design(seedOf(edition.id, { seed: options.seed, owner: journal.owner }), (options.ink || {}).fonts, options.design);
     return journal;
 }
 
@@ -366,33 +371,90 @@ function stableFileId(text) {
     return out.toUpperCase();
 }
 
+const badMonth = (month) => month !== undefined && month !== null && (!Number.isInteger(month) || month < 1 || month > 12);
+
 /** One of the ink editions, on a fresh document. */
 function buildInkEdition(edition, paperSize, options) {
     const { month } = options;
-    if (month !== undefined && month !== null && (edition.id !== 'bullet-journal-2027' || !Number.isInteger(month) || month < 1 || month > 12)) {
+    if (badMonth(month) || (month && edition.id !== 'bullet-journal-2027')) {
         throw new Error('Month must be a whole number from 1 to 12, for the dated journal only');
     }
     if (options.style) throw new Error(`${edition.id} has one style only`);
+    if (options.design) throw new Error('Design is for the drawn style');
     if (options.year && Number(options.year) !== INK_YEAR) throw new Error(`${edition.id} is made for ${INK_YEAR}`);
     // The base class checks the owner and the footer the same way for every edition.
     const journal = new BulletJournal(edition.title, options.colorScheme || 'color', { footer: options.footer, owner: options.owner });
     const doc = journal.createDocument(paperSize);
     const { width, height } = PAPER_SIZES[paperSize];
     const ink = options.ink || {};
+    const about = edition.id === 'bullet-journal-2027' && !month ? cleanAbout(options.about) : null;
     drawInk(edition.id, doc, {
-        width, height, month, ink, footer: journal.footerText, owner: journal.owner, mono: journal.colorScheme === 'monochrome'
+        width, height, month, ink, about, footer: journal.footerText, owner: journal.owner, mono: journal.colorScheme === 'monochrome'
     });
     doc.setCreationDate(FIXED_CREATION_DATE);
     const parts = [edition.id, paperSize, journal.footerText || '', journal.colorScheme, journal.owner || '', month || '', Object.keys(ink.pictures || {}).length ? 'ink' : ''];
+    if (about) parts.push(JSON.stringify(about));
     doc.setFileId(stableFileId(parts.join('|')));
     doc.setProperties({ title: edition.title, subject: edition.description, creator: 'bujo.js', keywords: 'printable, journal, planner' });
     return doc;
 }
 
+/** The bullet journal with drawn art: undated, or with the dates of `year`. */
+function buildDrawnJournal(edition, paperSize, options) {
+    const { month } = options;
+    if (badMonth(month)) throw new Error('Month must be a whole number from 1 to 12');
+    const journal = new BulletJournal(edition.title, options.colorScheme || 'color', { footer: options.footer, owner: options.owner, year: options.year });
+    const doc = journal.createDocument(paperSize);
+    const seed = seedOf(edition.id, { seed: options.seed, owner: journal.owner });
+    const chosen = designKey(options.design);
+    const about = month ? null : cleanAbout(options.about);
+    const fonts = (options.ink || {}).fonts || {};
+    new DrawnPages(doc, {
+        ...PAPER_SIZES[paperSize], title: 'Bullet journal', year: journal.year || null, seed, design: options.design, about, ink: { fonts },
+        footer: journal.footerText, owner: journal.owner, mono: journal.colorScheme === 'monochrome'
+    }).journal(month);
+    doc.setCreationDate(FIXED_CREATION_DATE);
+    const parts = [edition.id, paperSize, journal.footerText || '', journal.colorScheme, journal.owner || '', journal.year || '', month || '', seed, Object.keys(fonts).length ? 'ink' : '', about ? JSON.stringify(about) : ''];
+    if (chosen) parts.push(chosen);
+    doc.setFileId(stableFileId(parts.join('|')));
+    doc.setProperties({
+        title: journal.year ? `${edition.title} ${journal.year}` : edition.title,
+        subject: journal.year ? edition.description.replace('An undated', `A ${journal.year}`) : edition.description,
+        creator: 'bujo.js',
+        keywords: 'printable, journal, planner'
+    });
+    return doc;
+}
+
+/**
+ * How many pages the published PDF of an edition has. The page about the
+ * publisher is one more, except where it takes the place of a dot grid
+ * (the bullet journals) and on single pages, which go without.
+ */
+function editionPages(id, { about } = {}) {
+    const edition = EDITIONS.find((e) => e.id === id);
+    if (!edition) throw new Error(`Unknown edition: ${id}`);
+    return edition.pages + (about && !INK_EDITIONS.includes(id) && id !== 'bullet-journal' ? 1 : 0);
+}
+
+/** The page about the publisher, after the last page of a journal. */
+function aboutPage(doc, journal, paper, about, ink = {}) {
+    const pages = new InkPages(doc, {
+        width: paper.width, height: paper.height, footer: journal.footerText, mono: journal.colorScheme === 'monochrome',
+        ink: { fonts: (ink || {}).fonts }, pageNo: doc.getNumberOfPages(), started: true, unbound: true
+    });
+    drawAbout(pages, about);
+}
+
 /**
  * Builds one edition and returns the jsPDF document (nothing is saved).
- * options: { footer, colorScheme, owner, year, art, style }. `style` is
- * 'mosaic' (the default) or 'japanese', for the journals for adults in colour. `owner` prints a name
+ * options: { footer, colorScheme, owner, year, art, style, seed, design, about }.
+ * `style` is 'drawn' (the default), 'mosaic' or 'japanese', for the journals
+ * for adults in colour. `seed` picks the drawn art; without one the name on
+ * the cover does. `design` settles part of it: `{ from, scene, palette }`,
+ * where `from` is 'japanese', 'indian' or 'mix'. `about` adds a last page about the publisher (about.js);
+ * a dated or drawn bullet journal has it in place of its last dot grid, and
+ * one month or a single page goes without. `owner` prints a name
  * on the cover. `year` dates the bullet journal's calendars and is refused
  * for the other editions, which have none. `art` gives the pictures by id
  * (see BulletJournal); the published editions are built with the pictures
@@ -400,8 +462,9 @@ function buildInkEdition(edition, paperSize, options) {
  * the picture out.
  *
  * The ink editions (INK_EDITIONS) take `ink` in place of `art`: the prints
- * and typefaces in ink/, as `{ pictures, fonts }` (see scripts/ink.mjs).
- * `month` (1 to 12) builds one month of the dated journal.
+ * and typefaces in ink/, as `{ pictures, fonts }` (see scripts/ink.mjs). The
+ * drawn style takes the typefaces only. `month` (1 to 12) builds one month
+ * of a bullet journal, dated or drawn.
  */
 function buildEdition(id, paperSize, options = {}) {
     const edition = EDITIONS.find((e) => e.id === id);
@@ -411,17 +474,25 @@ function buildEdition(id, paperSize, options = {}) {
     if (INK_EDITIONS.includes(id)) return buildInkEdition(edition, paperSize, options);
     if (options.year && id !== 'bullet-journal') throw new Error(`${id} has no dated calendars`);
 
-    const style = options.style || 'mosaic';
+    const style = styleOf(id, options.style);
     if (!Object.hasOwn(STYLES, style)) throw new Error(`Unknown style: ${style}`);
-    if (style !== 'mosaic' && !Object.hasOwn(COVERS, id)) throw new Error(`${id} has one style only`);
+    if (options.style && options.style !== 'mosaic' && !Object.hasOwn(COVERS, id)) throw new Error(`${id} has one style only`);
+    if (options.design && (style !== 'drawn' || !Object.hasOwn(COVERS, id))) throw new Error('Design is for the drawn style');
+    const chosen = designKey(options.design);
+    if (id === 'bullet-journal' && style === 'drawn') return buildDrawnJournal(edition, paperSize, options);
+    if (options.month) throw new Error('Month is for the bullet journals, dated or drawn');
 
     const colorScheme = options.colorScheme || 'color';
     const journal = editionJournal(edition, colorScheme, {
         footer: options.footer,
         owner: options.owner,
         year: options.year,
-        art: options.art
+        art: options.art,
+        ink: options.ink,
+        seed: options.seed,
+        design: options.design
     }, style);
+    const about = cleanAbout(options.about);
     let doc;
     if (id === 'bullet-journal') {
         doc = journal.generate(paperSize);
@@ -433,6 +504,8 @@ function buildEdition(id, paperSize, options = {}) {
         COMPOSERS[id](journal, doc, paper);
     }
 
+    if (about) aboutPage(doc, journal, paper, about, options.ink);
+
     if (typeof doc.setCreationDate === 'function') doc.setCreationDate(FIXED_CREATION_DATE);
     if (typeof doc.setFileId === 'function') {
         // The owner, the year and the pictures join the id only when set, so
@@ -440,7 +513,7 @@ function buildEdition(id, paperSize, options = {}) {
         const owner = journal.owner ? `|${journal.owner}` : '';
         const year = journal.year ? `|${journal.year}` : '';
         const art = Object.keys(journal.art).length ? '|art' : '';
-        doc.setFileId(stableFileId(`${id}|${paperSize}|${journal.footerText || ''}|${journal.colorScheme}${owner}${year}${art}${style === 'mosaic' ? '' : `|${style}`}`));
+        doc.setFileId(stableFileId(`${id}|${paperSize}|${journal.footerText || ''}|${journal.colorScheme}${owner}${year}${art}${style === 'mosaic' ? '' : `|${style}`}${journal.seed ? `|${journal.seed}` : ''}${about ? `|${JSON.stringify(about)}` : ''}${chosen ? `|${chosen}` : ''}`));
     }
     if (typeof doc.setProperties === 'function') {
         doc.setProperties({
@@ -453,4 +526,4 @@ function buildEdition(id, paperSize, options = {}) {
     return doc;
 }
 
-export { EDITIONS, EDITION_PAPERS, INK_EDITIONS, COVER_PICTURES, buildEdition, usedPictures };
+export { EDITIONS, EDITION_PAPERS, INK_EDITIONS, COVER_PICTURES, buildEdition, editionPages, usedPictures };

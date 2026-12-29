@@ -1,8 +1,9 @@
-// The ink art drawn from a seed (src/pages/sumi.js), against the real jsPDF.
+// The ink art drawn from a seed (src/pages/scenes.js, with sumi.js and bharat.js), against the real jsPDF.
 
 import { Buffer } from 'node:buffer';
 import { jsPDF } from 'jspdf';
-import { PALETTES, SCENES, SPRIGS, designOf, drawCoverArt, drawScene } from '../src/pages/sumi.js';
+import { SCENES, SETS, SPRIGS, designKey, designOf, drawCoverArt, drawScene } from '../src/pages/scenes.js';
+import { PALETTES } from '../src/pages/sumi.js';
 
 const BOX = { x: 20, y: 20, w: 147, h: 210 };
 
@@ -45,15 +46,38 @@ describe.each([
 });
 
 test('a seed picks the scene, colours and layout, and names spread over all of them', () => {
-    const designs = Array.from({ length: 300 }, (_, n) => designOf(`name ${n}`));
+    const designs = Array.from({ length: 500 }, (_, n) => designOf(`name ${n}`));
     expect(designOf('Asha')).toEqual(designOf('Asha'));
-    expect(new Set(designs.map((d) => d.scene))).toEqual(new Set(Object.keys(SCENES)));
+    expect(new Set(designs.map((d) => d.scene))).toEqual(new Set(SETS.mix.scenes));
     expect(new Set(designs.map((d) => d.palette))).toEqual(new Set(Object.keys(PALETTES)));
-    expect(new Set(designs.map((d) => d.layout))).toEqual(new Set(['field', 'window', 'scroll', 'screen', 'plain']));
-    expect(designs.filter((d) => d.scene === 'enso').every((d) => d.layout === 'plain')).toBe(true);
+    expect(new Set(designs.map((d) => d.layout))).toEqual(new Set(['field', 'window', 'scroll', 'screen', 'frame', 'plain']));
+    expect(designs.filter((d) => ['enso', 'kolam'].includes(d.scene)).every((d) => d.layout === 'plain')).toBe(true);
 });
 
-test.each(['field', 'window', 'scroll', 'screen', 'plain'])('the %s cover is drawn and says where its words go', (layout) => {
+test('a temple comes only to someone who asks for Indian scenes', () => {
+    expect(Object.keys(SCENES).filter((name) => !SETS.mix.scenes.includes(name))).toEqual(['temple']);
+    expect(SETS.indian.scenes).toContain('temple');
+    expect(() => designOf('Asha', { scene: 'temple' })).toThrow('Unknown scene');
+    expect(designOf('Asha', { from: 'indian', scene: 'temple' }).scene).toBe('temple');
+});
+
+test('a choice is kept and the seed settles the rest', () => {
+    for (let n = 0; n < 200; n++) {
+        const japanese = designOf(n, { from: 'japanese' });
+        expect(SETS.japanese.scenes).toContain(japanese.scene);
+        expect(japanese.layout).not.toBe('frame');
+        expect(SETS.indian.scenes).toContain(designOf(n, { from: 'indian' }).scene);
+        expect(designOf(n, { palette: 'fuji' })).toEqual({ ...designOf(n), palette: 'fuji' });
+        expect(designOf(n, { scene: 'mango' }).layout).not.toBe('scroll');
+    }
+    expect([undefined, {}, { from: 'mix' }, { from: '', scene: '', palette: '' }].map(designKey)).toEqual(['', '', '', '']);
+    expect(designOf('Asha', { from: 'mix' })).toEqual(designOf('Asha'));
+    [{ from: 'toString' }, { from: 'japanese', scene: 'lotus' }, { palette: 'constructor' }].forEach((design) => {
+        expect(() => designOf('Asha', design)).toThrow('Unknown');
+    });
+});
+
+test.each(['field', 'window', 'scroll', 'screen', 'frame', 'plain'])('the %s cover is drawn and says where its words go', (layout) => {
     let words;
     const out = bytes((doc) => {
         words = drawCoverArt(doc, { seed: 'Asha', scene: 'mountains', palette: 'ai', layout });

@@ -11,8 +11,9 @@ import { BulletJournal, PAPER_SIZES, EDITIONS, INK_EDITIONS, buildEdition } from
 import { EPS, FOOTER, PT, record } from './helpers/drawing.js';
 
 describe('footer on every edition page', () => {
-    // The ink editions have a layout of their own: tests/ink.test.js.
-    EDITIONS.filter((e) => !INK_EDITIONS.includes(e.id)).forEach((edition) => {
+    // The ink editions have a layout of their own: tests/ink.test.js. So has the
+    // drawn bullet journal: tests/drawn.test.js.
+    EDITIONS.filter((e) => !INK_EDITIONS.includes(e.id) && e.id !== 'bullet-journal').forEach((edition) => {
         ['A4', 'A6'].forEach((size) => {
             test(`${edition.id} ${size}: footer on every page, clear of content and other footer text`, () => {
                 const journal = new BulletJournal(edition.title, 'color', { footer: FOOTER });
@@ -74,7 +75,7 @@ describe('editions', () => {
         EDITIONS.forEach((e) => {
             expect(e.title).toEqual(expect.any(String));
             expect(e.description).toMatch(/\.$/);
-            expect(e.papers).toEqual(INK_EDITIONS.includes(e.id) ? ['A4', 'A5', 'Letter'] : ['A4', 'A5']);
+            expect(e.papers).toEqual(INK_EDITIONS.includes(e.id) || e.id === 'bullet-journal' ? ['A4', 'A5', 'Letter'] : ['A4', 'A5']);
             expect(Number.isInteger(e.pages)).toBe(true);
         });
         expect(Object.fromEntries(EDITIONS.map((e) => [e.id, e.pages]))).toEqual({
@@ -82,7 +83,7 @@ describe('editions', () => {
             'handwriting-practice-pages': 11,
             'student-study-planner': 17,
             'habit-tracker': 13,
-            'bullet-journal': 66,
+            'bullet-journal': 180,
             'teacher-planner': 41,
             'advocate-case-diary': 64,
             'bullet-journal-2027': 172,
@@ -104,8 +105,8 @@ describe('editions', () => {
         });
     });
 
-    test('the bullet-journal edition matches the full book', () => {
-        expect(buildEdition('bullet-journal', 'A5').getNumberOfPages()).toBe(new BulletJournal().getExpectedPageCount());
+    test('the older bullet journal matches the full book', () => {
+        expect(buildEdition('bullet-journal', 'A5', { style: 'mosaic' }).getNumberOfPages()).toBe(new BulletJournal().getExpectedPageCount());
     });
 
     test('unknown editions and papers are refused', () => {

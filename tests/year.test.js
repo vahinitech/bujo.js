@@ -75,15 +75,15 @@ describe('dated month pages', () => {
 });
 
 describe('the year option', () => {
-    test('no year gives exactly the bytes of the published edition', () => {
-        const plain = bytes(buildEdition('bullet-journal', 'A5', { footer: FOOTER }));
+    test('no year gives exactly the bytes of the undated journal', () => {
+        const plain = bytes(buildEdition('bullet-journal', 'A5', { footer: FOOTER, style: 'mosaic' }));
         [undefined, null, ''].forEach((year) => {
-            expect(bytes(buildEdition('bullet-journal', 'A5', { footer: FOOTER, year })).equals(plain)).toBe(true);
+            expect(bytes(buildEdition('bullet-journal', 'A5', { footer: FOOTER, year, style: 'mosaic' })).equals(plain)).toBe(true);
         });
     });
 
     test('a dated journal has the same pages, and the same input gives the same bytes', () => {
-        const make = () => buildEdition('bullet-journal', 'A4', { footer: FOOTER, year: 2027, owner: 'Seetha Rao' });
+        const make = () => buildEdition('bullet-journal', 'A4', { footer: FOOTER, year: 2027, owner: 'Seetha Rao', style: 'mosaic' });
         const doc = make();
         expect(doc.getNumberOfPages()).toBe(66);
         expect(bytes(make()).equals(bytes(doc))).toBe(true);

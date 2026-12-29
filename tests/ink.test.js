@@ -100,7 +100,7 @@ test.each(INK_EDITIONS.flatMap((id) => ['A4', 'A5', 'Letter', 'A6'].map((size) =
     expect(words(shapes).filter((s) => s.text === 'Seetha Rao')).toHaveLength(id === JOURNAL ? 1 : 0);
 });
 
-test.each([['A4', 2, 80, 12], ['A5', 2, 80, 12], ['Letter', 3, 108, 12.7], ['A6', 0]])('%s: the hole marks fit a punch, on the bound side, clear of the writing', (size, count, apart, edge) => {
+test.each([['A4', 2, 80, 12], ['A5', 2, 80, 12], ['Letter', 3, 108, 12.7], ['A6', 0, 0, 0]])('%s: the hole marks fit a punch, on the bound side, clear of the writing', (size, count, apart, edge) => {
     const { doc, shapes } = built(JOURNAL, size);
     const { width, height } = PAPER_SIZES[size];
     for (let p = 1; p <= doc.getNumberOfPages(); p++) {

@@ -282,7 +282,7 @@ The page and edition tests run against the real jsPDF: they check that every dra
 
 ## Versioning
 
-This project follows [Semantic Versioning (SemVer)](https://semver.org/) via `semantic-release`. Version numbers are automatically updated based on conventional commits:
+This project follows [Semantic Versioning (SemVer)](https://semver.org/) via `scripts/release.mjs`. When a pull request merges, CI tags the next version from the conventional commits and creates the GitHub release:
 
 - `fix: <description>` – patch release.
 - `feat: <description>` – minor release.

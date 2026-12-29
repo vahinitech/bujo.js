@@ -60,7 +60,7 @@ describe('BulletJournal PDF generation', () => {
 
     test('should throw error for unsupported paper size in createBulletJournalBook', () => {
         expect(() => journal.createBulletJournalBook('InvalidSize', doc)).toThrow('Unsupported paper size');
-        expect(() => journal.generate('Letter', doc)).toThrow('Unsupported paper size');
+        expect(() => journal.generate('Legal', doc)).toThrow('Unsupported paper size');
     });
 
     // Legacy inch dimensions keep working

@@ -192,8 +192,12 @@ const pdf = Buffer.from(doc.output('arraybuffer'));
 | `bullet-journal` | Bullet Journal | 66 | The full book from `generate()` |
 | `teacher-planner` | Teacher's Planner | 41 | Name cover, how to use, year at a glance, timetable, 14 lesson plans, 5 monthly attendance registers, 2 marks registers, 10 pages of notes on each child, 2 parent meeting logs, an end-of-term page, with section dividers |
 | `advocate-case-diary` | Advocate's Case Diary | 64 | Name cover, how to use, 2 case index pages, year at a glance, 20 hearing diary pages, 30 case note pages, 3 client meeting logs, 4 dot grid pages, with section dividers |
+| `bullet-journal-2027` | Bullet Journal 2027 | 172 | Dated, in black ink: cover, the year in dots, index and key, future log, plans, and for each month a Japanese print, a month log, a habit tracker, every week on two facing pages and a dot grid; then looking back and 11 dot grids |
+| `weekly-planner-page` | Weekly Planner Page | 2 | One undated week |
+| `habit-tracker-page` | Habit Tracker Page | 1 | One undated month |
+| `dot-grid-page` | Dot Grid Page | 1 | A 5 mm dot grid on A4 |
 
-Each entry has `id`, `title`, `description` (one sentence), `pages` (the exact count on every paper) and `papers` (`['A4', 'A5']`). The page counts are checked by the tests.
+Each entry has `id`, `title`, `description` (one sentence), `pages` (the exact count on every paper) and `papers` (`['A4', 'A5']`, and `'Letter'` for the last four). The page counts are checked by the tests.
 
 Editions are reproducible: they get a fixed creation date, a file id derived from the edition, paper, footer, colour scheme, owner name and whether pictures are drawn, and fixed document properties, so the same input always gives the same bytes.
 
@@ -211,6 +215,16 @@ A page draws a picture only when its id is in `art`; otherwise it keeps the same
 
 The pictures themselves are in `art/`, which is **not** in the npm package and **not** under the MIT licence: see [art/NOTICE.md](art/NOTICE.md). `art/art.json` pins the drawings commit and records where each picture came from; `scripts/export_art.py` (Python 3 with Pillow) writes them from a checkout of drawings at that commit, and `--check` confirms nothing changed.
 
+### Ink journal
+
+The last four editions are drawn by `src/pages/ink.js`. They take `ink`, `{ pictures, fonts }`, in place of `art`: the prints and typefaces in `ink/`, which `scripts/ink.mjs` loads and [ink/NOTICE.md](ink/NOTICE.md) describes. Without them the same pages are drawn in the built-in fonts, with dots where a print would be. `month: 3` builds March alone, with the page numbers it has in the whole book; `inkPictures(id, { month })` lists the prints a build draws. Faint rings show where to punch: two holes 80 mm apart on A4 and A5 (ISO 838), three on US Letter, on the bound side of each page.
+
+```javascript
+import { loadInk } from './scripts/ink.mjs';
+
+const march = buildEdition('bullet-journal-2027', 'Letter', { ink: loadInk(), month: 3 });
+```
+
 ### Build Script
 
 ```bash
@@ -219,7 +233,7 @@ npm run build:printables -- --footer "Free handwriting check: vahinitech.com"
 node scripts/build-printables.mjs [--footer "text"] [--out dir]
 ```
 
-It writes every edition on A4 and A5 to `dist/printables/<id>-<paper>.pdf` (for example `kids-handwriting-journal-a5.pdf`) and one `manifest.json`:
+It writes every edition on each of its papers to `dist/printables/<id>-<paper>.pdf` (for example `kids-handwriting-journal-a5.pdf`) and one `manifest.json`:
 
 ```json
 {
@@ -242,7 +256,7 @@ It writes every edition on A4 and A5 to `dist/printables/<id>-<paper>.pdf` (for 
 }
 ```
 
-`footer` is `null` when `--footer` is not given. `--out` writes somewhere other than `dist/printables`. The script draws the pictures in `art/`, and stops if an edition names a picture that `art/` does not have, if a picture does not match its recorded digest, or if a built file does not have the page count its edition declares. It needs no network.
+`footer` is `null` when `--footer` is not given. `--out` writes somewhere other than `dist/printables`. The script draws the pictures in `art/` and `ink/`, and stops if an edition names a picture that `art/` does not have, if a picture does not match its recorded digest, or if a built file does not have the page count its edition declares. It needs no network.
 
 ## Demo
 

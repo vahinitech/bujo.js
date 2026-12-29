@@ -5,7 +5,7 @@
 //   node scripts/build-printables.mjs [--footer "text"] [--out dir]
 //
 // The same source and options always give byte-identical PDFs. The
-// pictures come from art/ (see scripts/art.mjs).
+// pictures come from art/ and ink/ (see scripts/art.mjs and scripts/ink.mjs).
 
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
@@ -16,6 +16,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { EDITIONS, buildEdition, usedPictures } from '../src/bujo.js';
 import { loadArt } from './art.mjs';
+import { loadInk } from './ink.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -65,12 +66,13 @@ function main() {
     mkdirSync(args.out, { recursive: true });
 
     const { art } = loadArt();
+    const ink = loadInk();
     const files = [];
     for (const edition of EDITIONS) {
         const missing = usedPictures(edition.id).filter((id) => !art[id]);
         if (missing.length) throw new Error(`${edition.id}: art/ has no ${missing.join(', ')}`);
         for (const paper of edition.papers) {
-            const doc = buildEdition(edition.id, paper, { footer: args.footer, art });
+            const doc = buildEdition(edition.id, paper, { footer: args.footer, art, ink });
             const pages = doc.getNumberOfPages();
             if (pages !== edition.pages) {
                 throw new Error(`${edition.id} ${paper}: built ${pages} pages, expected ${edition.pages}`);

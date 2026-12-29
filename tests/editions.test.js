@@ -7,11 +7,12 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import process from 'node:process';
 import { join, resolve } from 'node:path';
-import { BulletJournal, PAPER_SIZES, EDITIONS, buildEdition } from '../src/bujo.js';
+import { BulletJournal, PAPER_SIZES, EDITIONS, INK_EDITIONS, buildEdition } from '../src/bujo.js';
 import { EPS, FOOTER, PT, record } from './helpers/drawing.js';
 
 describe('footer on every edition page', () => {
-    EDITIONS.forEach((edition) => {
+    // The ink editions have a layout of their own: tests/ink.test.js.
+    EDITIONS.filter((e) => !INK_EDITIONS.includes(e.id)).forEach((edition) => {
         ['A4', 'A6'].forEach((size) => {
             test(`${edition.id} ${size}: footer on every page, clear of content and other footer text`, () => {
                 const journal = new BulletJournal(edition.title, 'color', { footer: FOOTER });
@@ -64,12 +65,16 @@ describe('editions', () => {
             'habit-tracker',
             'bullet-journal',
             'teacher-planner',
-            'advocate-case-diary'
+            'advocate-case-diary',
+            'bullet-journal-2027',
+            'weekly-planner-page',
+            'habit-tracker-page',
+            'dot-grid-page'
         ]);
         EDITIONS.forEach((e) => {
             expect(e.title).toEqual(expect.any(String));
             expect(e.description).toMatch(/\.$/);
-            expect(e.papers).toEqual(['A4', 'A5']);
+            expect(e.papers).toEqual(INK_EDITIONS.includes(e.id) ? ['A4', 'A5', 'Letter'] : ['A4', 'A5']);
             expect(Number.isInteger(e.pages)).toBe(true);
         });
         expect(Object.fromEntries(EDITIONS.map((e) => [e.id, e.pages]))).toEqual({
@@ -79,12 +84,16 @@ describe('editions', () => {
             'habit-tracker': 13,
             'bullet-journal': 66,
             'teacher-planner': 41,
-            'advocate-case-diary': 64
+            'advocate-case-diary': 64,
+            'bullet-journal-2027': 172,
+            'weekly-planner-page': 2,
+            'habit-tracker-page': 1,
+            'dot-grid-page': 1
         });
     });
 
     EDITIONS.forEach((edition) => {
-        ['A4', 'A5'].forEach((size) => {
+        edition.papers.forEach((size) => {
             test(`${edition.id} ${size} has exactly ${edition.pages} pages of the right size`, () => {
                 const doc = buildEdition(edition.id, size);
                 expect(doc.getNumberOfPages()).toBe(edition.pages);
@@ -101,7 +110,7 @@ describe('editions', () => {
 
     test('unknown editions and papers are refused', () => {
         expect(() => buildEdition('nope', 'A4')).toThrow('Unknown edition: nope');
-        expect(() => buildEdition('habit-tracker', 'Letter')).toThrow('Unsupported paper size');
+        expect(() => buildEdition('habit-tracker', 'Legal')).toThrow('Unsupported paper size');
     });
 
     test('the same edition always gives the same bytes', () => {
@@ -124,11 +133,11 @@ describe('build-printables script', () => {
     };
     afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-    test('writes every edition on A4 and A5 plus a manifest, deterministically', () => {
+    test('writes every edition on each of its papers plus a manifest, deterministically', () => {
         const first = build('--footer', FOOTER);
         const second = build('--footer', FOOTER);
 
-        const expected = EDITIONS.flatMap((e) => ['a4', 'a5'].map((p) => `${e.id}-${p}.pdf`));
+        const expected = EDITIONS.flatMap((e) => e.papers.map((p) => `${e.id}-${p.toLowerCase()}.pdf`));
         expect(readdirSync(first).sort()).toEqual([...expected, 'manifest.json'].sort());
 
         const manifest = JSON.parse(readFileSync(join(first, 'manifest.json'), 'utf8'));

@@ -524,4 +524,4 @@ function drawInk(id, doc, options) {
     return doc;
 }
 
-export { INK_YEAR, drawInk, inkPages, inkPictures, monthStarts, weekNumber, weeksOf };
+export { INK_YEAR, InkPages, drawInk, inkPages, inkPictures, monthStarts, weekNumber, weeksOf };

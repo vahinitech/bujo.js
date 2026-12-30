@@ -568,7 +568,7 @@ const mosaic = (Journal) => class extends Journal {
 
     /** The month's opening page: its tiles, its name, three aims and a dot grid. */
     addDottedGridPage(doc, dotSpacing = 5, paperDimensions) {
-        if (!(dotSpacing > 0)) throw new Error('Invalid dot spacing');
+        this._checkDotGrid(dotSpacing, paperDimensions || this._paper);
         const L = this._layout(paperDimensions || this._paper);
         const month = this.currentMonth;
         this._newPage(doc);

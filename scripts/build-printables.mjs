@@ -27,7 +27,7 @@ function parseArgs(argv) {
         const arg = argv[i];
         if (arg === '--footer' || arg === '--about' || arg === '--out') {
             const value = argv[i + 1];
-            if (value === undefined) throw new Error(`${arg} needs a value`);
+            if (value === undefined || value.startsWith('--') || value === '-h') throw new Error(`${arg} needs a value`);
             if (arg === '--footer') args.footer = value.trim() || null;
             else if (arg === '--about') args.about = JSON.parse(readFileSync(resolve(value), 'utf8'));
             else args.out = resolve(value);

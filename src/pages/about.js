@@ -46,7 +46,7 @@ function cleanAbout(about) {
 /** Draws the page after the last one. `p` is an InkPages. */
 function drawAbout(p, about) {
     const { doc } = p;
-    p.page({ bound: !p.unbound });
+    p.page({ bound: !p.unbound && !p.loose });
     p.head(about.title);
     const lines = (words, x, y, room, step = 6.2) => {
         doc.setFont(...p.faces.sans);
@@ -94,7 +94,7 @@ function drawAbout(p, about) {
         y += 4;
     });
     if (p.aboutArt) p.aboutArt(y);
-    p.foot();
+    p.foot(!p.loose);
 }
 
 export { cleanAbout, drawAbout };

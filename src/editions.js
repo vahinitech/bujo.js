@@ -387,7 +387,7 @@ function buildInkEdition(edition, paperSize, options) {
     const doc = journal.createDocument(paperSize);
     const { width, height } = PAPER_SIZES[paperSize];
     const ink = options.ink || {};
-    const about = edition.id === 'bullet-journal-2027' && !month ? cleanAbout(options.about) : null;
+    const about = month ? null : cleanAbout(options.about);
     drawInk(edition.id, doc, {
         width, height, month, ink, about, footer: journal.footerText, owner: journal.owner, mono: journal.colorScheme === 'monochrome'
     });
@@ -428,13 +428,13 @@ function buildDrawnJournal(edition, paperSize, options) {
 
 /**
  * How many pages the published PDF of an edition has. The page about the
- * publisher is one more, except where it takes the place of a dot grid
- * (the bullet journals) and on single pages, which go without.
+ * publisher is one more, except in the bullet journals, where it takes the
+ * place of a dot grid.
  */
 function editionPages(id, { about } = {}) {
     const edition = EDITIONS.find((e) => e.id === id);
     if (!edition) throw new Error(`Unknown edition: ${id}`);
-    return edition.pages + (about && !INK_EDITIONS.includes(id) && id !== 'bullet-journal' ? 1 : 0);
+    return edition.pages + (about && !['bullet-journal', 'bullet-journal-2027'].includes(id) ? 1 : 0);
 }
 
 /** The page about the publisher, after the last page of a journal. */
@@ -454,7 +454,7 @@ function aboutPage(doc, journal, paper, about, ink = {}) {
  * the cover does. `design` settles part of it: `{ from, scene, palette }`,
  * where `from` is 'japanese', 'indian' or 'mix'. `about` adds a last page about the publisher (about.js);
  * a dated or drawn bullet journal has it in place of its last dot grid, and
- * one month or a single page goes without. `owner` prints a name
+ * one month goes without. `owner` prints a name
  * on the cover. `year` dates the bullet journal's calendars and is refused
  * for the other editions, which have none. `art` gives the pictures by id
  * (see BulletJournal); the published editions are built with the pictures

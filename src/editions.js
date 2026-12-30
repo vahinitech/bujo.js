@@ -470,7 +470,7 @@ function buildEdition(id, paperSize, options = {}) {
     const edition = EDITIONS.find((e) => e.id === id);
     if (!edition) throw new Error(`Unknown edition: ${id}`);
     const paper = PAPER_SIZES[paperSize];
-    if (!paper) throw new Error('Unsupported paper size');
+    if (!Object.hasOwn(PAPER_SIZES, paperSize)) throw new Error('Unsupported paper size');
     if (INK_EDITIONS.includes(id)) return buildInkEdition(edition, paperSize, options);
     if (options.year && id !== 'bullet-journal') throw new Error(`${id} has no dated calendars`);
 

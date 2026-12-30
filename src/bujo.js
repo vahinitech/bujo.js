@@ -3,6 +3,9 @@ import { applyColorScheme } from './utils/colorScheme.js';
 import { kidsPages } from './pages/kids.js';
 import { recordPages } from './pages/records.js';
 
+/** More dots than a 1 mm grid on A3 needs; past this a page takes too long to draw. */
+const MAX_DOTS = 150000;
+
 /**
  * Paper sizes in millimetres (portrait).
  * jsPDF documents are always created with `unit: 'mm'`, so every layout
@@ -789,12 +792,20 @@ class BulletJournal {
         this._footer(doc, L, String(moduleName));
     }
 
+    /** Refuses a grid that cannot be drawn, before anything is added to the document. */
+    _checkDotGrid(dotSpacing, { width, height }) {
+        if (![width, height].every((v) => Number.isFinite(v) && v > 0)) throw new Error('Invalid paper dimensions');
+        if (!Number.isFinite(dotSpacing) || dotSpacing <= 0) throw new Error('Invalid dot spacing');
+        const spacing = dotSpacing < 1 ? dotSpacing * 25.4 : dotSpacing; // legacy inch input
+        if ((width / spacing) * (height / spacing) > MAX_DOTS) throw new Error('Invalid dot spacing');
+    }
+
     /** Classic 5 mm bullet-journal dot grid across the whole content area. */
     addDottedGridPage(doc, dotSpacing = 5, paperDimensions) {
         if (!doc) throw new Error('Invalid document instance');
-        if (!(dotSpacing > 0)) throw new Error('Invalid dot spacing');
         if (!paperDimensions && !this._paper) throw new Error('Invalid paper dimensions');
         if (arguments.length >= 3 && !paperDimensions) throw new Error('Invalid paper dimensions');
+        this._checkDotGrid(dotSpacing, paperDimensions || this._paper);
 
         this._newPage(doc);
         const L = this._layout(paperDimensions || this._paper);
@@ -1423,7 +1434,7 @@ class BulletJournal {
     /** Creates a jsPDF document with the correct physical page size. */
     createDocument(paperSize) {
         const paperDimensions = PAPER_SIZES[paperSize];
-        if (!paperDimensions) throw new Error('Unsupported paper size');
+        if (!Object.hasOwn(PAPER_SIZES, paperSize)) throw new Error('Unsupported paper size');
         return new jsPDF({
             orientation: 'portrait',
             unit: 'mm',
@@ -1439,7 +1450,7 @@ class BulletJournal {
      */
     generate(paperSize, doc = null, opts = {}) {
         const paperDimensions = PAPER_SIZES[paperSize];
-        if (!paperDimensions) throw new Error('Unsupported paper size');
+        if (!Object.hasOwn(PAPER_SIZES, paperSize)) throw new Error('Unsupported paper size');
         this._paper = paperDimensions;
         this._pageNo = 1;
         const target = doc || this.createDocument(paperSize);
@@ -1467,7 +1478,9 @@ class BulletJournal {
     /** Generates the journal and saves it (browser download / file). */
     createBulletJournalBook(paperSize, doc = null) {
         const target = this.generate(paperSize, doc);
-        const filename = `${this.title.replace(/\s+/g, '_').toLowerCase()}_journal_book.pdf`;
+        // The title is only part of a name, never a folder to save in.
+        const name = this.title.replace(/[<>:"/\\|?*\p{Cc}]/gu, '_').replace(/\s+/g, '_').toLowerCase();
+        const filename = `${name}_journal_book.pdf`;
         target.save(filename);
         return target;
     }

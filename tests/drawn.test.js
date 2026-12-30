@@ -173,8 +173,7 @@ describe('the page about the publisher', () => {
         const pages = editionPages(id, { about: ABOUT });
         expect(doc.getNumberOfPages()).toBe(pages);
         const titles = shapes.filter((s) => s.text === ABOUT.title).map((s) => s.page);
-        expect(titles).toEqual(['weekly-planner-page', 'habit-tracker-page', 'dot-grid-page'].includes(id) ? [] : [pages]);
-        if (!titles.length) return;
+        expect(titles).toEqual([pages]);
         const { width, height } = PAPER_SIZES.A5;
         shapes.filter((s) => s.page === pages && !isHole(s)).forEach((s) => {
             expect(s.x1).toBeGreaterThan(width * 0.05);

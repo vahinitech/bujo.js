@@ -538,6 +538,8 @@ function drawInk(id, doc, options) {
     if (id === 'weekly-planner-page') pages.week(null);
     if (id === 'habit-tracker-page') pages.habits(null);
     if (id === 'dot-grid-page') pages.dotGrid(false);
+    // A single sheet has the page about the makers after it; the book has its own.
+    if (pages.loose && pages.about) drawAbout(pages, pages.about);
     return doc;
 }
 

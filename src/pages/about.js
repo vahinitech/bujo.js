@@ -17,18 +17,23 @@ const url = (value, what) => {
 
 /**
  * Checks the `about` option:
- * { title, intro, sections: [{ heading, text, links: [{ text, url }], more: { text, url }, qr }] }.
- * `qr` is the code's rows as text of 0 and 1, without the quiet border.
+ * { title, intro, sections: [{ heading, text, links: [{ text, url }], more: { text, url }, qr, scan }] }.
+ * `qr` is the code's rows as text of 0 and 1, without the quiet border, and
+ * `scan` the words under it. So that a section can name the journal it is in,
+ * `{id}` in an address becomes the edition id, and `qr` may hold a code for
+ * each edition: { 'habit-tracker': rows, ... }.
  */
-function cleanAbout(about) {
+function cleanAbout(about, id = '') {
     if (about === undefined || about === null) return null;
     if (!Array.isArray(about.sections) || !about.sections.length || about.sections.length > 4) throw new Error('about: sections must be a list of one to four');
-    const link = (l, what) => ({ text: text(l && l.text, what, 90), url: url(l.url, `${what} url`) });
+    const link = (l, what) => ({ text: text(l && l.text, what, 90), url: url(typeof l.url === 'string' ? l.url.replaceAll('{id}', id) : l.url, `${what} url`) });
     return {
         title: text(about.title, 'title', 40),
         intro: text(about.intro, 'intro'),
         sections: about.sections.map((s) => {
-            const { qr } = s;
+            const each = s.qr && typeof s.qr === 'object' && !Array.isArray(s.qr);
+            if (each && !Object.hasOwn(s.qr, id)) throw new Error(`about: no qr for ${id}`);
+            const qr = each ? s.qr[id] : s.qr;
             if (qr !== undefined && !(Array.isArray(qr) && qr.length >= 21 && qr.length <= 57 && qr.every((row) => typeof row === 'string' && row.length === qr.length && /^[01]+$/.test(row)))) {
                 throw new Error('about: qr must be a square of 0 and 1');
             }
@@ -37,7 +42,8 @@ function cleanAbout(about) {
                 text: s.text === undefined ? '' : text(s.text, 'section text'),
                 links: (s.links || []).slice(0, 6).map((l) => link(l, 'link')),
                 more: s.more ? link(s.more, 'more') : null,
-                qr
+                qr,
+                scan: s.scan === undefined ? 'Scan to open' : text(s.scan, 'scan', 30)
             };
         })
     };
@@ -88,7 +94,7 @@ function drawAbout(p, about) {
                     doc.rect(p.x(155 + run.index * m), p.y(top - 5 + r * m), run[0].length * m * p.scale, (m + 0.02) * p.scale, 'F');
                 }
             });
-            p.text(155 + edge / 2, top - 5 + edge + 5, 'Scan to open', { size: 2.9, color: MID, align: 'center' });
+            p.text(155 + edge / 2, top - 5 + edge + 5, s.scan, { size: 2.9, color: MID, align: 'center' });
             y = Math.max(y, top + edge + 4);
         }
         y += 4;

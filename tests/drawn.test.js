@@ -183,6 +183,18 @@ describe('the page about the publisher', () => {
         expect(Buffer.from(doc.output('arraybuffer')).toString('latin1')).toContain('https://example.com/?ref=a');
     });
 
+    test('a section can name the journal it is in, with a code for each', () => {
+        const code = (n) => Array.from({ length: 21 }, (_, r) => Array.from({ length: 21 }, (__, c) => ((r + c) % n ? 1 : 0)).join(''));
+        const about = { ...ABOUT, sections: [{ heading: 'Did this help?', scan: 'Scan to answer', more: { text: 'Tell us', url: 'https://example.com/?s={id}' }, qr: { 'habit-tracker': code(2), 'bullet-journal': code(3), 'bullet-journal-2027': code(4) } }] };
+        ['habit-tracker', 'bullet-journal', 'bullet-journal-2027'].forEach((id) => {
+            const { doc, shapes } = built(id, 'A5', { about });
+            expect(Buffer.from(doc.output('arraybuffer')).toString('latin1')).toContain(`https://example.com/?s=${id})`);
+            expect(shapes.filter((s) => s.text === 'Scan to answer')).toHaveLength(1);
+            expect(shapes.filter((s) => s.text === 'Scan to open')).toHaveLength(0);
+        });
+        expect(() => buildEdition('teacher-planner', 'A4', { about })).toThrow('no qr for teacher-planner');
+    });
+
     test('words, links or a code it cannot use are refused', () => {
         const bad = (change) => () => buildEdition('habit-tracker', 'A5', { about: { ...ABOUT, ...change } });
         expect(bad({ title: '' })).toThrow('title');

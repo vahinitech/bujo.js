@@ -387,7 +387,7 @@ function buildInkEdition(edition, paperSize, options) {
     const doc = journal.createDocument(paperSize);
     const { width, height } = PAPER_SIZES[paperSize];
     const ink = options.ink || {};
-    const about = month ? null : cleanAbout(options.about);
+    const about = month ? null : cleanAbout(options.about, edition.id);
     drawInk(edition.id, doc, {
         width, height, month, ink, about, footer: journal.footerText, owner: journal.owner, mono: journal.colorScheme === 'monochrome'
     });
@@ -407,7 +407,7 @@ function buildDrawnJournal(edition, paperSize, options) {
     const doc = journal.createDocument(paperSize);
     const seed = seedOf(edition.id, { seed: options.seed, owner: journal.owner });
     const chosen = designKey(options.design);
-    const about = month ? null : cleanAbout(options.about);
+    const about = month ? null : cleanAbout(options.about, edition.id);
     const fonts = (options.ink || {}).fonts || {};
     new DrawnPages(doc, {
         ...PAPER_SIZES[paperSize], title: 'Bullet journal', year: journal.year || null, seed, design: options.design, about, ink: { fonts },
@@ -492,7 +492,7 @@ function buildEdition(id, paperSize, options = {}) {
         seed: options.seed,
         design: options.design
     }, style);
-    const about = cleanAbout(options.about);
+    const about = cleanAbout(options.about, id);
     let doc;
     if (id === 'bullet-journal') {
         doc = journal.generate(paperSize);

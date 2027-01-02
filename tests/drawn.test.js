@@ -195,6 +195,15 @@ describe('the page about the publisher', () => {
         expect(() => buildEdition('teacher-planner', 'A4', { about })).toThrow('no qr for teacher-planner');
     });
 
+    test('a section can be kept to some journals', () => {
+        const about = { ...ABOUT, sections: [{ heading: 'For children', text: 'Yes.', only: ['kids-handwriting-journal'] }, { heading: 'For all', text: 'Yes.' }] };
+        const headings = (id) => built(id, 'A5', { about }).shapes.filter((s) => /^For /.test(s.text || '')).map((s) => s.text);
+        expect(headings('kids-handwriting-journal')).toEqual(['For children', 'For all']);
+        expect(headings('habit-tracker')).toEqual(['For all']);
+        expect(() => buildEdition('habit-tracker', 'A5', { about: { ...about, sections: about.sections.slice(0, 1) } })).toThrow('sections');
+        expect(() => buildEdition('habit-tracker', 'A5', { about: { ...about, sections: [{ heading: 'A', only: 'x' }] } })).toThrow('only');
+    });
+
     test('words, links or a code it cannot use are refused', () => {
         const bad = (change) => () => buildEdition('habit-tracker', 'A5', { about: { ...ABOUT, ...change } });
         expect(bad({ title: '' })).toThrow('title');

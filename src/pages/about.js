@@ -21,16 +21,22 @@ const url = (value, what) => {
  * `qr` is the code's rows as text of 0 and 1, without the quiet border, and
  * `scan` the words under it. So that a section can name the journal it is in,
  * `{id}` in an address becomes the edition id, and `qr` may hold a code for
- * each edition: { 'habit-tracker': rows, ... }.
+ * each edition: { 'habit-tracker': rows, ... }. `only`, a list of edition
+ * ids, keeps a section to those journals; each journal shows one to four.
  */
 function cleanAbout(about, id = '') {
     if (about === undefined || about === null) return null;
-    if (!Array.isArray(about.sections) || !about.sections.length || about.sections.length > 4) throw new Error('about: sections must be a list of one to four');
+    if (!Array.isArray(about.sections)) throw new Error('about: sections must be a list of one to four');
+    about.sections.forEach((s) => {
+        if (s.only !== undefined && !(Array.isArray(s.only) && s.only.length && s.only.every((e) => typeof e === 'string'))) throw new Error('about: only must be a list of edition ids');
+    });
+    const sections = about.sections.filter((s) => !s.only || s.only.includes(id));
+    if (!sections.length || sections.length > 4) throw new Error('about: sections must be a list of one to four');
     const link = (l, what) => ({ text: text(l && l.text, what, 90), url: url(typeof l.url === 'string' ? l.url.replaceAll('{id}', id) : l.url, `${what} url`) });
     return {
         title: text(about.title, 'title', 40),
         intro: text(about.intro, 'intro'),
-        sections: about.sections.map((s) => {
+        sections: sections.map((s) => {
             const each = s.qr && typeof s.qr === 'object' && !Array.isArray(s.qr);
             if (each && !Object.hasOwn(s.qr, id)) throw new Error(`about: no qr for ${id}`);
             const qr = each ? s.qr[id] : s.qr;
